@@ -3,473 +3,512 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Restaurant Veg & Vegan Finder — Prototype</title>
-  <style>
-    :root {
-      --bg: #f7f8f5;
-      --card: #ffffff;
-      --text: #182018;
-      --muted: #556255;
-      --accent: #2d6a4f;
-      --accent-hover: #1f4d39;
-      --border: #dfe5dc;
-      --pill: #edf4ee;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    .container { max-width: 1120px; margin: 0 auto; padding: 24px; }
-    .hero {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 40px 28px;
-      text-align: center;
-      margin-bottom: 28px;
-    }
-    .hero h1 { margin: 0 0 10px; font-size: 2rem; }
-    .hero p { max-width: 640px; margin: 0 auto 22px; color: var(--muted); }
-    .btn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 12px 20px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-block;
-    }
-    .btn:hover { background: var(--accent-hover); }
-    .btn-secondary {
-      background: var(--pill);
-      color: var(--accent);
-      border: 1px solid #c7dacb;
-    }
-    .status-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr 320px;
-      gap: 24px;
-      align-items: start;
-    }
-    @media (max-width: 860px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-    .results { display: grid; gap: 14px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      cursor: pointer;
-      transition: border-color 0.15s, transform 0.15s;
-    }
-    .card:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .card-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-    .card h3 { margin: 0 0 4px; font-size: 1.15rem; }
-    .meta { color: var(--muted); font-size: 0.9rem; }
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .badge {
-      background: var(--pill);
-      color: var(--text);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 500;
-    }
-    .filters {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
-      position: sticky;
-      top: 20px;
-    }
-    .filters h2 { margin: 0 0 12px; font-size: 1.1rem; }
-    .filter-group { margin-bottom: 14px; }
-    .filter-group label.field-label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-    select, input[type="number"] {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 0.92rem;
-    }
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-    .divider { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
-    .detail-panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      margin-top: 24px;
-    }
-    .menu-section { margin-top: 16px; }
-    .menu-section h4 { margin: 0 0 8px; color: var(--accent); }
-    .menu-item {
-      padding: 8px 0;
-      border-bottom: 1px dashed var(--border);
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .booking-box {
-      margin-top: 22px;
-      padding: 16px;
-      background: var(--pill);
-      border-radius: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .hidden { display: none; }
-  </style>
+  <title>VegIndex — Menu-Level Veg &amp; Vegan Restaurant Finder (Champaign–Urbana)</title>
+  <meta name="description" content="Stop guessing whether a restaurant actually has food you want to eat. Compare Champaign–Urbana restaurants by verified vegetarian and vegan entrees, plant protein, and kitchen practices." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="container">
-    <section class="hero" id="missionScreen">
-      <h1>Find Restaurants by Real Veg &amp; Vegan Options</h1>
-      <p>
-        Our mission is simple: stop guessing whether a restaurant actually has food you want to eat.
-        Compare nearby spots by their vegetarian and vegan offerings, inspect every qualifying item on the menu,
-        and jump straight to their reservation link.
-      </p>
-      <button class="btn" id="findNearMeBtn">Find Restaurants Near Me</button>
-    </section>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#explore" class="brand" data-nav="explore" aria-label="VegIndex Home">
+        <span class="brand-mark" aria-hidden="true">🌱</span>
+        <span class="brand-text">
+          <strong>VegIndex</strong>
+          <span class="brand-sub">Champaign–Urbana</span>
+        </span>
+      </a>
 
-    <section id="directoryScreen" class="hidden">
-      <div class="status-bar">
-        <span id="locationStatus">Showing nearby restaurants</span>
-        <button class="btn btn-secondary" id="resetFiltersBtn" type="button">Reset Filters</button>
+      <nav class="topnav" aria-label="Primary Navigation">
+        <button class="nav-link is-active" type="button" data-nav="explore">Explore Menus</button>
+        <button class="nav-link" type="button" data-nav="standards">Quality Standards</button>
+        <button class="nav-link" type="button" data-nav="mission">Mission &amp; Roadmap</button>
+        <button class="nav-link" type="button" data-nav="saved">
+          Saved <span class="nav-badge" id="savedCountBadge">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="location-pill" id="openLocationBtn" type="button" title="Change search location">
+          <span aria-hidden="true">📍</span>
+          <span id="headerLocationLabel">UIUC Quad · 61820</span>
+          <span class="chevron" aria-hidden="true">▾</span>
+        </button>
+        <button class="btn btn-outline btn-sm" id="openSuggestBtn" type="button">
+          + Flag / Suggest
+        </button>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu" aria-expanded="false">
+          ☰
+        </button>
       </div>
+    </div>
 
-      <div class="layout">
-        <main class="results" id="restaurantList"></main>
+    <!-- Mobile Dropdown Nav -->
+    <div class="mobile-nav hidden" id="mobileNav">
+      <button class="nav-link is-active" type="button" data-nav="explore">Explore Menus</button>
+      <button class="nav-link" type="button" data-nav="standards">Quality Standards</button>
+      <button class="nav-link" type="button" data-nav="mission">Mission &amp; Roadmap</button>
+      <button class="nav-link" type="button" data-nav="saved">Saved Spots</button>
+    </div>
+  </header>
 
-        <aside class="filters" aria-label="Restaurant Filters">
-          <h2>Core Filters</h2>
-          <div class="filter-group">
-            <label class="field-label" for="dietFilter">Diet Focus</label>
-            <select id="dietFilter">
-              <option value="any">Any Veg or Vegan Option</option>
-              <option value="vegan">Has Vegan Options (🌱)</option>
-              <option value="vegetarian">Has Vegetarian Options (🥦)</option>
-            </select>
+  <!-- VIEW 1: EXPLORE DIRECTORY -->
+  <main id="view-explore" class="page-view">
+    <!-- Compact, Above-the-Fold Hero -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="dot" aria-hidden="true"></span>
+            Menu-Level Indexing · Champaign–Urbana Pilot
+          </div>
+          <h1>Stop guessing what you can actually eat.</h1>
+          <p class="hero-lead">
+            Compare nearby restaurants by real vegetarian &amp; vegan <strong>entrees</strong>—not token side salads.
+            Inspect protein sources, hidden broth warnings, and jump straight to booking.
+          </p>
+
+          <!-- Primary Search & Location Bar -->
+          <div class="hero-search-box">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input
+                id="heroSearchInput"
+                type="search"
+                placeholder="Search dish, restaurant, or cuisine (e.g. falafel, paneer, tofu, Maize)..."
+                aria-label="Search restaurants or menu dishes"
+              />
+              <button class="clear-search hidden" id="clearHeroSearch" type="button" aria-label="Clear search">✕</button>
+            </div>
+            <button class="btn btn-primary" id="findNearMeBtn" type="button">
+              <span aria-hidden="true">⌖</span> Near Me
+            </button>
           </div>
 
-          <div class="filter-group">
-            <label class="field-label" for="minItemsFilter">Minimum Qualifying Items</label>
-            <select id="minItemsFilter">
-              <option value="1">1+ items</option>
-              <option value="3">3+ items</option>
-              <option value="5">5+ items</option>
-            </select>
+          <!-- Quick Launch Filter Chips -->
+          <div class="quick-chips" aria-label="Quick presets">
+            <span class="chips-label">Quick pick:</span>
+            <button class="chip" type="button" data-quick="vegan">🌱 Strong Vegan</button>
+            <button class="chip" type="button" data-quick="protein">💪 High Plant Protein</button>
+            <button class="chip" type="button" data-quick="mixed">👥 Mixed-Group Friendly</button>
+            <button class="chip" type="button" data-quick="campustown">🎓 Campustown Walkable</button>
+            <button class="chip" type="button" data-quick="nobroth">🍲 No Meat Broth</button>
           </div>
+        </div>
 
-          <div class="filter-group">
-            <label class="field-label" for="cuisineFilter">Cuisine</label>
-            <select id="cuisineFilter">
-              <option value="all">All Cuisines</option>
-              <option value="Mediterranean">Mediterranean</option>
-              <option value="Indian">Indian</option>
-              <option value="Mexican">Mexican</option>
-              <option value="American">American</option>
-            </select>
+        <!-- Compact Right Snapshot Card -->
+        <aside class="hero-snapshot" aria-label="Champaign-Urbana coverage summary">
+          <div class="snapshot-header">
+            <span class="snapshot-title">Champaign–Urbana Index</span>
+            <span class="snapshot-tag">Live Data</span>
           </div>
-
-          <div class="filter-group">
-            <label class="field-label" for="maxDistanceFilter">Max Distance (miles)</label>
-            <input id="maxDistanceFilter" type="number" min="0.5" max="25" step="0.5" value="10" />
+          <div class="snapshot-stats">
+            <div class="stat-box">
+              <strong id="statRestaurants">21</strong>
+              <span>Verified Spots</span>
+            </div>
+            <div class="stat-box">
+              <strong id="statDishes">110+</strong>
+              <span>Indexed Dishes</span>
+            </div>
+            <div class="stat-box">
+              <strong id="statVeganSpots">18</strong>
+              <span>Vegan-Ready</span>
+            </div>
           </div>
-
-          <hr class="divider" />
-
-          <h2>Quality of Life Filters</h2>
-          <label class="check-row">
-            <input type="checkbox" id="proteinFilter" />
-            <span>Plant-protein dishes (tofu, beans, lentils, paneer)</span>
-          </label>
-          <label class="check-row">
-            <input type="checkbox" id="mixedGroupFilter" />
-            <span>Mixed-group friendly (strong meat + veg menu)</span>
-          </label>
-          <label class="check-row">
-            <input type="checkbox" id="noBrothFilter" />
-            <span>No hidden meat-broth flag</span>
-          </label>
+          <div class="snapshot-legend">
+            <div class="legend-item"><span>🌱</span> <strong>Vegan</strong> — 100% plant-based as served</div>
+            <div class="legend-item"><span>🥦</span> <strong>Vegetarian</strong> — Dairy/eggs; check mod notes</div>
+            <div class="legend-item"><span>💪</span> <strong>Plant Protein</strong> — Tofu, tempeh, paneer, beans</div>
+            <div class="legend-item"><span>✏️</span> <strong>Modifiable</strong> — Vegan with easy tweak</div>
+          </div>
         </aside>
       </div>
-
-      <section id="detailView" class="detail-panel hidden"></section>
     </section>
+
+    <!-- Directory Feed & Two-Tier Filter Rail -->
+    <section class="directory-section" id="directoryAnchor">
+      <div class="container">
+        <!-- Directory Toolbar -->
+        <div class="directory-toolbar">
+          <div class="toolbar-left">
+            <div class="toolbar-search">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input
+                id="directorySearchInput"
+                type="search"
+                placeholder="Filter by dish, protein (tofu, paneer), or restaurant..."
+                aria-label="Filter restaurants or dishes"
+              />
+            </div>
+            <p class="results-summary" id="resultsSummary">Loading restaurants...</p>
+          </div>
+
+          <div class="toolbar-right">
+            <label class="sort-wrap">
+              <span class="sr-only">Sort restaurants by</span>
+              <select id="sortSelect">
+                <option value="distance">Sort: Closest Proximity</option>
+                <option value="vegan">Sort: Most Vegan Entrees</option>
+                <option value="total">Sort: Most Veg/Vegan Dishes</option>
+                <option value="protein">Sort: Most Plant-Protein Dishes</option>
+                <option value="price">Sort: Price ($ to $$$)</option>
+              </select>
+            </label>
+            <button class="btn btn-outline mobile-filter-btn" id="openMobileFiltersBtn" type="button">
+              ⚙ Filters <span class="filter-count-pill hidden" id="mobileFilterCount">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Filter Pills Bar -->
+        <div class="active-filters hidden" id="activeFiltersBar"></div>
+
+        <div class="directory-layout">
+          <!-- Left Column: Restaurant Feed -->
+          <div class="results-column">
+            <div class="results-grid" id="restaurantList" aria-live="polite"></div>
+          </div>
+
+          <!-- Right Sidebar: Sticky Two-Tier Filter Panel -->
+          <aside class="filter-rail" id="filterRail" aria-label="Restaurant Filters">
+            <div class="filter-rail-header">
+              <h2>Filters</h2>
+              <div class="filter-rail-actions">
+                <button class="link-btn" id="resetFiltersBtn" type="button">Reset all</button>
+                <button class="close-drawer-btn" id="closeMobileFiltersBtn" type="button" aria-label="Close filters">✕</button>
+              </div>
+            </div>
+
+            <!-- Tier 1: Core Filters -->
+            <div class="filter-tier">
+              <div class="tier-label">Tier 1 · Core Filters</div>
+
+              <div class="filter-group">
+                <label class="field-label" for="dietFilter">Diet Focus</label>
+                <div class="segmented" id="dietSegmented" role="group" aria-label="Diet Focus">
+                  <button type="button" class="seg-btn is-active" data-diet="any">Any</button>
+                  <button type="button" class="seg-btn" data-diet="vegan">🌱 Vegan</button>
+                  <button type="button" class="seg-btn" data-diet="vegetarian">🥦 Veg</button>
+                </div>
+                <select id="dietFilter" class="sr-only" aria-hidden="true" tabindex="-1">
+                  <option value="any">Any</option>
+                  <option value="vegan">Vegan</option>
+                  <option value="vegetarian">Vegetarian</option>
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <label class="field-label" for="minEntreesFilter">Minimum Qualifying Entrees</label>
+                <select id="minEntreesFilter">
+                  <option value="1">1+ entrees (Any real meal)</option>
+                  <option value="2">2+ entrees</option>
+                  <option value="3">3+ entrees</option>
+                  <option value="4">4+ entrees</option>
+                </select>
+                <p class="field-hint">Excludes token sides like plain fries or white rice.</p>
+              </div>
+
+              <div class="filter-group">
+                <label class="field-label" for="neighborhoodFilter">Neighborhood (C-U)</label>
+                <select id="neighborhoodFilter">
+                  <option value="all">All Champaign–Urbana</option>
+                  <option value="Campustown">Campustown (Green St / Wright)</option>
+                  <option value="Downtown Champaign">Downtown Champaign</option>
+                  <option value="Urbana Campus">Urbana Campus (Oregon / Goodwin)</option>
+                  <option value="Downtown Urbana">Downtown Urbana</option>
+                  <option value="South Champaign">South Champaign</option>
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <span class="field-label">Price Tier</span>
+                <div class="price-pills" id="pricePills" role="group" aria-label="Price Tier">
+                  <button type="button" class="pill-toggle" data-price="$">$</button>
+                  <button type="button" class="pill-toggle" data-price="$$">$$</button>
+                  <button type="button" class="pill-toggle" data-price="$$$">$$$</button>
+                  <button type="button" class="pill-toggle" data-price="$$$$">$$$$</button>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <label class="field-label" for="maxDistanceFilter">
+                  Max Distance: <strong id="distanceReadout">10+ mi</strong>
+                </label>
+                <input id="maxDistanceFilter" type="range" min="0.5" max="10" step="0.5" value="10" />
+                <div class="range-ticks">
+                  <span>0.5 mi</span>
+                  <span>3 mi</span>
+                  <span>5 mi</span>
+                  <span>10+ mi</span>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <span class="field-label">Cuisine Type</span>
+                <div class="cuisine-list" id="cuisineCheckboxes"></div>
+              </div>
+            </div>
+
+            <hr class="divider" />
+
+            <!-- Tier 2: Quality of Life Filters -->
+            <div class="filter-tier">
+              <div class="tier-label">Tier 2 · Quality of Life</div>
+
+              <label class="check-row">
+                <input type="checkbox" id="proteinFilter" />
+                <span>
+                  <strong>💪 Plant-Protein Focus</strong>
+                  <small>Tofu, paneer, lentils, beans, tempeh</small>
+                </span>
+              </label>
+
+              <label class="check-row">
+                <input type="checkbox" id="mixedGroupFilter" />
+                <span>
+                  <strong>👥 Mixed-Group Friendly</strong>
+                  <small>Strong omnivore + plant-based options</small>
+                </span>
+              </label>
+
+              <label class="check-row">
+                <input type="checkbox" id="noBrothFilter" />
+                <span>
+                  <strong>🍲 No Hidden Meat/Fish Broth</strong>
+                  <small>Verified clean stocks &amp; bases</small>
+                </span>
+              </label>
+
+              <label class="check-row">
+                <input type="checkbox" id="dedicatedFryerFilter" />
+                <span>
+                  <strong>🍟 Dedicated Vegetarian Fryer</strong>
+                  <small>No shared meat fryer oil</small>
+                </span>
+              </label>
+
+              <label class="check-row">
+                <input type="checkbox" id="modifiableFilter" />
+                <span>
+                  <strong>✏️ Vegan-Modifiable Dishes</strong>
+                  <small>Clear "hold cheese/ghee" notes</small>
+                </span>
+              </label>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2: QUALITY STANDARDS -->
+  <section id="view-standards" class="page-view hidden">
+    <div class="container info-page">
+      <div class="info-hero">
+        <div class="eyebrow">Quality &amp; Trust Guardrails</div>
+        <h1>How VegIndex verifies every menu</h1>
+        <p>Generic review apps slap "vegetarian-friendly" on any restaurant that sells french fries. Our 4-stage indexing pipeline protects diners from wasted trips and hidden animal ingredients.</p>
+      </div>
+
+      <div class="cards-2col">
+        <article class="info-card">
+          <div class="info-icon">🍽️</div>
+          <h3>1. Entree Integrity vs. Token Sides</h3>
+          <p>Side garden salads, plain steamed rice, and french fries are grouped under <strong>Sides</strong> and excluded from minimum entree counts so restaurants cannot inflate their scores.</p>
+        </article>
+        <article class="info-card">
+          <div class="info-icon">💪</div>
+          <h3>2. Plant-Protein Visibility</h3>
+          <p>Every dish flags whether it includes substantive protein—<strong>tofu, tempeh, paneer, chickpeas, lentils, black beans, or seitan</strong>—so you can distinguish balanced meals from carb-only dishes.</p>
+        </article>
+        <article class="info-card">
+          <div class="info-icon">🔍</div>
+          <h3>3. Hidden Ingredient Screening</h3>
+          <p>We surface common kitchen pitfalls upfront: chicken/beef stock in rice or soup, fish sauce or dashi in Thai/Japanese sauces, lard in refried beans, and shared fryers.</p>
+        </article>
+        <article class="info-card">
+          <div class="info-icon">🗓️</div>
+          <h3>4. Freshness &amp; Community Flagging</h3>
+          <p>Every restaurant shows a <strong>Last Verified</strong> audit date and an instant <strong>Flag a Menu Change</strong> button so Champaign–Urbana diners keep data current.</p>
+        </article>
+      </div>
+
+      <div class="cta-banner">
+        <div>
+          <h3>Ready to browse verified Champaign–Urbana menus?</h3>
+          <p>Filter 21 local restaurants across Campustown, Downtown Champaign, and Urbana.</p>
+        </div>
+        <button class="btn btn-primary" type="button" data-nav="explore">Explore Restaurants</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: MISSION & ROADMAP -->
+  <section id="view-mission" class="page-view hidden">
+    <div class="container info-page">
+      <div class="info-hero">
+        <div class="eyebrow">Product Blueprint &amp; Vision</div>
+        <h1>Built for vegetarians, vegans, and mixed-diet groups</h1>
+        <p>VegIndex replaces coarse dietary labels with granular, dish-by-dish clarity—starting right here in Champaign–Urbana before scaling regionally.</p>
+      </div>
+
+      <div class="cards-3col">
+        <article class="info-card">
+          <h3>Vegetarian &amp; Vegan Diners</h3>
+          <p>Find protein-rich plant-based entrees and modification tips without cross-examining waitstaff at the table.</p>
+        </article>
+        <article class="info-card">
+          <h3>Mixed-Diet Groups</h3>
+          <p>Pick one spot where meat-eaters, vegetarians, and vegans all get genuinely great entrees together.</p>
+        </article>
+        <article class="info-card">
+          <h3>Students &amp; Visitors</h3>
+          <p>Navigate Campustown, Downtown Champaign, and Urbana with real proximity, price tiers, and direct booking links.</p>
+        </article>
+      </div>
+
+      <div class="roadmap-box">
+        <h2>Launch Roadmap</h2>
+        <div class="roadmap-steps">
+          <div class="roadmap-step is-current">
+            <span class="step-tag">Phase 1 · Live</span>
+            <h4>Champaign–Urbana Seed</h4>
+            <p>21+ verified local spots across Campustown, Downtown Champaign, and Urbana with full dish metadata.</p>
+          </div>
+          <div class="roadmap-step is-current">
+            <span class="step-tag">Phase 2 · Live</span>
+            <h4>Search, Sort &amp; Two-Tier UI</h4>
+            <p>Instant dish-level search, Haversine distance sorting, ZIP/GPS fallback, and mobile filter drawer.</p>
+          </div>
+          <div class="roadmap-step">
+            <span class="step-tag">Phase 3 · Next</span>
+            <h4>OCR Menu Sync &amp; Community</h4>
+            <p>Automated menu change detection via OCR + LLM parsing and community accuracy upvotes.</p>
+          </div>
+          <div class="roadmap-step">
+            <span class="step-tag">Phase 4 · Scale</span>
+            <h4>Midwest Campus Expansion</h4>
+            <p>Expand verified indexing to Bloomington-Normal, Peoria, and Chicago suburbs.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: SAVED SPOTS -->
+  <section id="view-saved" class="page-view hidden">
+    <div class="container info-page">
+      <div class="info-hero">
+        <div class="eyebrow">Dinner Shortlist</div>
+        <h1>Your Saved Champaign–Urbana Spots</h1>
+        <p>Bookmark contenders while browsing to compare vegan/vegetarian entree counts and kitchen flags for your group.</p>
+      </div>
+      <div id="savedList" class="results-grid"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: SLIDE-OVER RESTAURANT DETAIL DRAWER -->
+  <div class="drawer-backdrop hidden" id="detailBackdrop" aria-hidden="true"></div>
+  <aside
+    class="detail-drawer hidden"
+    id="detailDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detailTitle"
+  >
+    <div class="drawer-topbar">
+      <span class="drawer-eyebrow" id="detailNeighborhood">Neighborhood</span>
+      <div class="drawer-top-actions">
+        <button class="btn btn-outline btn-sm" id="detailSaveBtn" type="button">♡ Save</button>
+        <button class="close-drawer-btn" id="closeDetailBtn" type="button" aria-label="Close restaurant details">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="detailBody"></div>
+  </aside>
+
+  <!-- LOCATION PICKER MODAL -->
+  <div class="modal-backdrop hidden" id="locationModal" role="dialog" aria-modal="true" aria-labelledby="locationModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="locationModalTitle">Set Your Location</h3>
+        <button class="close-drawer-btn" id="closeLocationModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="meta">Distances update live for every Champaign–Urbana restaurant.</p>
+
+      <button class="btn btn-primary btn-full" id="modalUseGpsBtn" type="button">
+        ⌖ Use My Current GPS Location
+      </button>
+
+      <div class="modal-divider"><span>or choose an anchor / ZIP code</span></div>
+
+      <form id="zipForm" class="zip-form">
+        <input id="zipInput" type="text" inputmode="numeric" maxlength="10" placeholder="Enter ZIP (e.g. 61820, 61801, 61821)" aria-label="ZIP Code" />
+        <button class="btn btn-outline" type="submit">Apply</button>
+      </form>
+      <p class="form-error hidden" id="zipError"></p>
+
+      <div class="preset-locations">
+        <button type="button" class="preset-btn" data-preset="quad">🎓 UIUC Main Quad (61820)</button>
+        <button type="button" class="preset-btn" data-preset="downtown-c">🏙️ Downtown Champaign (Neil &amp; Main)</button>
+        <button type="button" class="preset-btn" data-preset="downtown-u">🌳 Downtown Urbana (Main &amp; Race)</button>
+      </div>
+    </div>
   </div>
 
-  <script>
-    const RESTAURANTS = [
-      {
-        id: "olive-hearth",
-        name: "Olive & Hearth Kitchen",
-        cuisine: "Mediterranean",
-        distanceMi: 1.4,
-        price: "$$",
-        mixedGroupFriendly: true,
-        hasPlantProtein: true,
-        noMeatBroth: true,
-        bookingPlatform: "Resy",
-        bookingUrl: "https://resy.com",
-        menuItems: [
-          { name: "Whipped Hummus & Warm Pita", section: "Appetizers & Small Plates", diet: "vegan", protein: true },
-          { name: "Crispy Falafel Mezze", section: "Appetizers & Small Plates", diet: "vegan", protein: true },
-          { name: "Halloumi & Herb Flatbread", section: "Appetizers & Small Plates", diet: "vegetarian", protein: true },
-          { name: "Roasted Eggplant & Chickpea Bowl", section: "Entrees", diet: "vegan", protein: true },
-          { name: "Lemon Herb Orzo Bake", section: "Entrees", diet: "vegetarian", protein: false },
-          { name: "Pistachio Semolina Cake", section: "Desserts & Drinks", diet: "vegetarian", protein: false }
-        ]
-      },
-      {
-        id: "saffron-table",
-        name: "Saffron & Clay",
-        cuisine: "Indian",
-        distanceMi: 2.8,
-        price: "$$",
-        mixedGroupFriendly: true,
-        hasPlantProtein: true,
-        noMeatBroth: true,
-        bookingPlatform: "OpenTable",
-        bookingUrl: "https://www.opentable.com",
-        menuItems: [
-          { name: "Vegetable Samosas (2 pc)", section: "Appetizers & Small Plates", diet: "vegan", protein: false },
-          { name: "Dal Tadka (Yellow Lentils)", section: "Entrees", diet: "vegan", protein: true },
-          { name: "Palak Paneer", section: "Entrees", diet: "vegetarian", protein: true },
-          { name: "Aloo Gobi", section: "Entrees", diet: "vegan", protein: false },
-          { name: "Jeera Basmati Rice", section: "Sides", diet: "vegan", protein: false },
-          { name: "Mango Kulfi", section: "Desserts & Drinks", diet: "vegetarian", protein: false }
-        ]
-      },
-      {
-        id: "mesa-verde-grill",
-        name: "Mesa Verde Taqueria",
-        cuisine: "Mexican",
-        distanceMi: 4.2,
-        price: "$",
-        mixedGroupFriendly: true,
-        hasPlantProtein: true,
-        noMeatBroth: true,
-        bookingPlatform: "Direct Website",
-        bookingUrl: "https://example.com/reservations",
-        menuItems: [
-          { name: "Street Corn Esquites (Hold Cotija for Vegan)", section: "Appetizers & Small Plates", diet: "vegetarian", protein: false },
-          { name: "Black Bean & Poblano Tacos", section: "Entrees", diet: "vegan", protein: true },
-          { name: "Cilantro Lime Rice", section: "Sides", diet: "vegan", protein: false }
-        ]
-      },
-      {
-        id: "corner-bistro",
-        name: "Maple & Main Bistro",
-        cuisine: "American",
-        distanceMi: 6.1,
-        price: "$$$",
-        mixedGroupFriendly: true,
-        hasPlantProtein: false,
-        noMeatBroth: false,
-        bookingPlatform: "OpenTable",
-        bookingUrl: "https://www.opentable.com",
-        menuItems: [
-          { name: "Truffle Fries", section: "Sides", diet: "vegetarian", protein: false },
-          { name: "Goat Cheese & Pear Salad", section: "Entrees", diet: "vegetarian", protein: false }
-        ]
-      }
-    ];
+  <!-- FLAG A MENU CHANGE / SUGGEST RESTAURANT MODAL -->
+  <div class="modal-backdrop hidden" id="flagModal" role="dialog" aria-modal="true" aria-labelledby="flagModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="flagModalTitle">Flag a Menu Change or Suggest a Spot</h3>
+        <button class="close-drawer-btn" id="closeFlagModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="flagForm" class="flag-form">
+        <label class="field-label" for="flagRestaurant">Restaurant Name</label>
+        <input id="flagRestaurant" type="text" required placeholder="e.g. Maize at the Station" />
 
-    const missionScreen = document.getElementById("missionScreen");
-    const directoryScreen = document.getElementById("directoryScreen");
-    const restaurantList = document.getElementById("restaurantList");
-    const detailView = document.getElementById("detailView");
-    const locationStatus = document.getElementById("locationStatus");
+        <label class="field-label" for="flagType">What would you like to report?</label>
+        <select id="flagType">
+          <option value="menu-update">Menu item added / removed / changed price</option>
+          <option value="hidden-ingredient">Hidden animal ingredient (broth, lard, fish sauce)</option>
+          <option value="suggest-new">Suggest a new Champaign–Urbana restaurant</option>
+          <option value="booking-link">Broken reservation / website link</option>
+        </select>
 
-    const filterIds = [
-      "dietFilter",
-      "minItemsFilter",
-      "cuisineFilter",
-      "maxDistanceFilter",
-      "proteinFilter",
-      "mixedGroupFilter",
-      "noBrothFilter"
-    ];
+        <label class="field-label" for="flagDetails">Details</label>
+        <textarea id="flagDetails" rows="4" required placeholder="Share dish names, vegan modification tips, or correction details..."></textarea>
 
-    function getCounts(restaurant) {
-      const veganCount = restaurant.menuItems.filter((i) => i.diet === "vegan").length;
-      const vegOnlyCount = restaurant.menuItems.filter((i) => i.diet === "vegetarian").length;
-      return { veganCount, vegOnlyCount, totalQualifying: veganCount + vegOnlyCount };
-    }
-
-    function filterRestaurants() {
-      const diet = document.getElementById("dietFilter").value;
-      const minItems = Number(document.getElementById("minItemsFilter").value || 1);
-      const cuisine = document.getElementById("cuisineFilter").value;
-      const maxDist = Number(document.getElementById("maxDistanceFilter").value || 999);
-      const needProtein = document.getElementById("proteinFilter").checked;
-      const needMixed = document.getElementById("mixedGroupFilter").checked;
-      const needNoBroth = document.getElementById("noBrothFilter").checked;
-
-      return RESTAURANTS.filter((r) => {
-        const counts = getCounts(r);
-        if (r.distanceMi > maxDist) return false;
-        if (cuisine !== "all" && r.cuisine !== cuisine) return false;
-        if (needProtein && !r.hasPlantProtein) return false;
-        if (needMixed && !r.mixedGroupFriendly) return false;
-        if (needNoBroth && !r.noMeatBroth) return false;
-
-        if (diet === "vegan") return counts.veganCount >= minItems;
-        if (diet === "vegetarian") return counts.totalQualifying >= minItems && counts.vegOnlyCount > 0;
-        return counts.totalQualifying >= minItems;
-      });
-    }
-
-    function renderRestaurants() {
-      const matches = filterRestaurants();
-      restaurantList.innerHTML = "";
-
-      if (!matches.length) {
-        restaurantList.innerHTML = `<div class="card"><h3>No restaurants match those filters</h3><p class="meta">Try lowering the minimum item count or clearing a quality-of-life filter.</p></div>`;
-        return;
-      }
-
-      matches.forEach((r) => {
-        const { veganCount, vegOnlyCount, totalQualifying } = getCounts(r);
-        const card = document.createElement("article");
-        card.className = "card";
-        card.innerHTML = `
-          <div class="card-top">
-            <h3>${r.name}</h3>
-            <span class="meta">${r.distanceMi} mi · ${r.price}</span>
-          </div>
-          <div class="meta">${r.cuisine}</div>
-          <div class="badges">
-            <span class="badge">${totalQualifying} Total Veg/Vegan Items</span>
-            <span class="badge">🌱 ${veganCount} Vegan</span>
-            <span class="badge">🥦 ${vegOnlyCount} Vegetarian</span>
-            ${r.hasPlantProtein ? '<span class="badge">💪 Plant Protein</span>' : ""}
-          </div>
-        `;
-        card.addEventListener("click", () => renderDetail(r));
-        restaurantList.appendChild(card);
-      });
-    }
-
-    function renderDetail(r) {
-      detailView.classList.remove("hidden");
-      const grouped = r.menuItems.reduce((acc, item) => {
-        acc[item.section] = acc[item.section] || [];
-        acc[item.section].push(item);
-        return acc;
-      }, {});
-
-      const sectionsHtml = Object.entries(grouped)
-        .map(([section, items]) => {
-          const rows = items
-            .map((item) => {
-              const emoji = item.diet === "vegan" ? "🌱" : "🥦";
-              const label = item.diet === "vegan" ? "Vegan" : "Vegetarian";
-              return `
-                <div class="menu-item">
-                  <span>${emoji} <strong>${item.name}</strong></span>
-                  <span class="meta">${label}${item.protein ? " · Protein" : ""}</span>
-                </div>
-              `;
-            })
-            .join("");
-          return `<div class="menu-section"><h4>${section}</h4>${rows}</div>`;
-        })
-        .join("");
-
-      detailView.innerHTML = `
-        <div class="card-top">
-          <h2>${r.name}</h2>
-          <span class="meta">${r.cuisine} · ${r.distanceMi} mi away · ${r.price}</span>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" id="cancelFlagBtn">Cancel</button>
+          <button class="btn btn-primary" type="submit">Submit Report</button>
         </div>
-        <p class="meta">All qualifying vegetarian (🥦) and vegan (🌱) items across the menu:</p>
-        ${sectionsHtml}
-        <div class="booking-box">
-          <div>
-            <strong>Ready to book a table?</strong>
-            <div class="meta">Reserve directly via ${r.bookingPlatform}</div>
-          </div>
-          <a class="btn" href="${r.bookingUrl}" target="_blank" rel="noopener noreferrer">
-            Reserve on ${r.bookingPlatform}
-          </a>
-        </div>
-      `;
-      detailView.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+      </form>
+      <div class="flag-success hidden" id="flagSuccess">
+        <strong>Thanks for keeping VegIndex accurate!</strong>
+        <p id="flagSummaryText"></p>
+        <button class="btn btn-primary btn-sm" type="button" id="closeFlagSuccessBtn">Done</button>
+      </div>
+    </div>
+  </div>
 
-    document.getElementById("findNearMeBtn").addEventListener("click", () => {
-      missionScreen.classList.add("hidden");
-      directoryScreen.classList.remove("hidden");
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>VegIndex</strong> · Menu-Level Vegetarian &amp; Vegan Indexing for Champaign–Urbana
+      </div>
+      <div class="footer-links">
+        <button type="button" class="link-btn" data-nav="explore">Directory</button>
+        <button type="button" class="link-btn" data-nav="standards">Quality Standards</button>
+        <button type="button" class="link-btn" data-nav="mission">Blueprint</button>
+        <button type="button" class="link-btn" id="footerFlagBtn">Flag a Menu</button>
+      </div>
+    </div>
+  </footer>
 
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            locationStatus.textContent = `Showing restaurants near your location (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`;
-            renderRestaurants();
-          },
-          () => {
-            locationStatus.textContent = "Location access declined — showing sample nearby restaurants";
-            renderRestaurants();
-          }
-        );
-      } else {
-        locationStatus.textContent = "Showing sample nearby restaurants";
-        renderRestaurants();
-      }
-    });
-
-    filterIds.forEach((id) => {
-      document.getElementById(id).addEventListener("input", renderRestaurants);
-      document.getElementById(id).addEventListener("change", renderRestaurants);
-    });
-
-    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
-      document.getElementById("dietFilter").value = "any";
-      document.getElementById("minItemsFilter").value = "1";
-      document.getElementById("cuisineFilter").value = "all";
-      document.getElementById("maxDistanceFilter").value = "10";
-      document.getElementById("proteinFilter").checked = false;
-      document.getElementById("mixedGroupFilter").checked = false;
-      document.getElementById("noBrothFilter").checked = false;
-      renderRestaurants();
-    });
-  </script>
+  <script src="restaurants-data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
