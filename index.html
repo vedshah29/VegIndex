@@ -3,38 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VegIndex — Menu-Level Veg &amp; Vegan Restaurant Finder (Champaign–Urbana)</title>
-  <meta name="description" content="Stop guessing whether a restaurant actually has food you want to eat. Compare Champaign–Urbana restaurants by verified vegetarian and vegan entrees, plant protein, and kitchen practices." />
+  <title>VegIndex — US-Wide Menu-Level Vegetarian &amp; Vegan Finder</title>
+  <meta name="description" content="Explore verified vegetarian and vegan restaurant menus across the United States by real entrees, plant protein, live open hours, and map view." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <!-- Sticky Top Navigation Bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="#explore" class="brand" data-nav="explore" aria-label="VegIndex Home">
+      <a href="#list" class="brand" data-nav="list" aria-label="VegIndex Home">
         <span class="brand-mark" aria-hidden="true">🌱</span>
         <span class="brand-text">
           <strong>VegIndex</strong>
-          <span class="brand-sub">Champaign–Urbana</span>
+          <span class="brand-sub">US-Wide</span>
         </span>
       </a>
 
       <nav class="topnav" aria-label="Primary Navigation">
-        <button class="nav-link is-active" type="button" data-nav="explore">Explore Menus</button>
-        <button class="nav-link" type="button" data-nav="standards">Quality Standards</button>
-        <button class="nav-link" type="button" data-nav="mission">Mission &amp; Roadmap</button>
-        <button class="nav-link" type="button" data-nav="saved">
-          Saved <span class="nav-badge" id="savedCountBadge">0</span>
+        <button class="nav-link is-active" type="button" data-nav="list">
+          <span aria-hidden="true">☰</span> List View
+        </button>
+        <button class="nav-link" type="button" data-nav="map">
+          <span aria-hidden="true">🗺️</span> Map View
+        </button>
+        <button class="nav-link" type="button" data-nav="favorites">
+          <span aria-hidden="true">♥</span> Favorites <span class="nav-badge" id="savedCountBadge">0</span>
         </button>
       </nav>
 
       <div class="topbar-actions">
-        <button class="location-pill" id="openLocationBtn" type="button" title="Change search location">
+        <button class="location-pill" id="openLocationBtn" type="button" title="Change search city or ZIP">
           <span aria-hidden="true">📍</span>
-          <span id="headerLocationLabel">UIUC Quad · 61820</span>
+          <span id="headerLocationLabel">All US (Nationwide)</span>
           <span class="chevron" aria-hidden="true">▾</span>
         </button>
         <button class="btn btn-outline btn-sm" id="openSuggestBtn" type="button">
@@ -48,102 +56,72 @@
 
     <!-- Mobile Dropdown Nav -->
     <div class="mobile-nav hidden" id="mobileNav">
-      <button class="nav-link is-active" type="button" data-nav="explore">Explore Menus</button>
-      <button class="nav-link" type="button" data-nav="standards">Quality Standards</button>
-      <button class="nav-link" type="button" data-nav="mission">Mission &amp; Roadmap</button>
-      <button class="nav-link" type="button" data-nav="saved">Saved Spots</button>
+      <button class="nav-link is-active" type="button" data-nav="list">List View</button>
+      <button class="nav-link" type="button" data-nav="map">Map View</button>
+      <button class="nav-link" type="button" data-nav="favorites">Favorites</button>
+      <button class="nav-link" type="button" id="mobileSuggestBtn">+ Flag / Suggest Spot</button>
     </div>
   </header>
 
-  <!-- VIEW 1: EXPLORE DIRECTORY -->
-  <main id="view-explore" class="page-view">
-    <!-- Compact, Above-the-Fold Hero -->
+  <!-- ==================== VIEW 1: LIST VIEW ==================== -->
+  <main id="view-list" class="page-view">
+    <!-- Clean, US-Wide Compact Hero (No right-side dark box) -->
     <section class="hero-section">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="eyebrow">
-            <span class="dot" aria-hidden="true"></span>
-            Menu-Level Indexing · Champaign–Urbana Pilot
-          </div>
-          <h1>Stop guessing what you can actually eat.</h1>
-          <p class="hero-lead">
-            Compare nearby restaurants by real vegetarian &amp; vegan <strong>entrees</strong>—not token side salads.
-            Inspect protein sources, hidden broth warnings, and jump straight to booking.
-          </p>
+      <div class="container hero-single">
+        <div class="eyebrow">
+          <span class="dot" aria-hidden="true"></span>
+          US-Wide Menu-Level Veg &amp; Vegan Index
+        </div>
+        <h1>Find restaurants by real vegetarian &amp; vegan entrees.</h1>
+        <p class="hero-lead">
+          Skip the misleading "vegetarian-friendly" tags. Browse verified menus across the U.S. with
+          real entree counts, plant-protein details, and live open/closed hours.
+        </p>
 
-          <!-- Primary Search & Location Bar -->
-          <div class="hero-search-box">
-            <div class="search-input-wrap">
-              <span class="search-icon" aria-hidden="true">🔍</span>
-              <input
-                id="heroSearchInput"
-                type="search"
-                placeholder="Search dish, restaurant, or cuisine (e.g. falafel, paneer, tofu, Maize)..."
-                aria-label="Search restaurants or menu dishes"
-              />
-              <button class="clear-search hidden" id="clearHeroSearch" type="button" aria-label="Clear search">✕</button>
-            </div>
-            <button class="btn btn-primary" id="findNearMeBtn" type="button">
-              <span aria-hidden="true">⌖</span> Near Me
-            </button>
+        <!-- Primary Search & Near Me Bar -->
+        <div class="hero-search-box">
+          <div class="search-input-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              id="heroSearchInput"
+              type="search"
+              placeholder="Search dish, restaurant, city, or cuisine (e.g. falafel, paneer, Chicago, NYC)..."
+              aria-label="Search restaurants, cities, or menu dishes"
+            />
+            <button class="clear-search hidden" id="clearHeroSearch" type="button" aria-label="Clear search">✕</button>
           </div>
-
-          <!-- Quick Launch Filter Chips -->
-          <div class="quick-chips" aria-label="Quick presets">
-            <span class="chips-label">Quick pick:</span>
-            <button class="chip" type="button" data-quick="vegan">🌱 Strong Vegan</button>
-            <button class="chip" type="button" data-quick="protein">💪 High Plant Protein</button>
-            <button class="chip" type="button" data-quick="mixed">👥 Mixed-Group Friendly</button>
-            <button class="chip" type="button" data-quick="campustown">🎓 Campustown Walkable</button>
-            <button class="chip" type="button" data-quick="nobroth">🍲 No Meat Broth</button>
-          </div>
+          <button class="btn btn-primary" id="findNearMeBtn" type="button">
+            <span aria-hidden="true">⌖</span> Near Me
+          </button>
         </div>
 
-        <!-- Compact Right Snapshot Card -->
-        <aside class="hero-snapshot" aria-label="Champaign-Urbana coverage summary">
-          <div class="snapshot-header">
-            <span class="snapshot-title">Champaign–Urbana Index</span>
-            <span class="snapshot-tag">Live Data</span>
-          </div>
-          <div class="snapshot-stats">
-            <div class="stat-box">
-              <strong id="statRestaurants">21</strong>
-              <span>Verified Spots</span>
-            </div>
-            <div class="stat-box">
-              <strong id="statDishes">110+</strong>
-              <span>Indexed Dishes</span>
-            </div>
-            <div class="stat-box">
-              <strong id="statVeganSpots">18</strong>
-              <span>Vegan-Ready</span>
-            </div>
-          </div>
-          <div class="snapshot-legend">
-            <div class="legend-item"><span>🌱</span> <strong>Vegan</strong> — 100% plant-based as served</div>
-            <div class="legend-item"><span>🥦</span> <strong>Vegetarian</strong> — Dairy/eggs; check mod notes</div>
-            <div class="legend-item"><span>💪</span> <strong>Plant Protein</strong> — Tofu, tempeh, paneer, beans</div>
-            <div class="legend-item"><span>✏️</span> <strong>Modifiable</strong> — Vegan with easy tweak</div>
-          </div>
-        </aside>
+        <!-- US City Jump Pills -->
+        <div class="city-bar" aria-label="Jump to US city">
+          <span class="chips-label">Explore cities:</span>
+          <button class="chip is-active" type="button" data-city-preset="all-us">All US</button>
+          <button class="chip" type="button" data-city-preset="champaign">Champaign–Urbana, IL</button>
+          <button class="chip" type="button" data-city-preset="chicago">Chicago, IL</button>
+          <button class="chip" type="button" data-city-preset="nyc">New York, NY</button>
+          <button class="chip" type="button" data-city-preset="la">Los Angeles, CA</button>
+          <button class="chip" type="button" data-city-preset="sf">San Francisco, CA</button>
+          <button class="chip" type="button" data-city-preset="austin">Austin, TX</button>
+          <button class="chip" type="button" data-city-preset="seattle">Seattle, WA</button>
+          <button class="chip" type="button" data-city-preset="boston">Boston, MA</button>
+          <button class="chip" type="button" data-city-preset="dc">Washington, DC</button>
+          <button class="chip" type="button" data-city-preset="denver">Denver, CO</button>
+          <button class="chip" type="button" data-city-preset="miami">Miami, FL</button>
+          <button class="chip" type="button" data-city-preset="philly">Philadelphia, PA</button>
+          <button class="chip" type="button" data-city-preset="portland">Portland, OR</button>
+          <button class="chip" type="button" data-city-preset="vegas">Las Vegas, NV</button>
+        </div>
       </div>
     </section>
 
-    <!-- Directory Feed & Two-Tier Filter Rail -->
-    <section class="directory-section" id="directoryAnchor">
+    <!-- Directory Feed & Right-Side Filter Rail -->
+    <section class="directory-section">
       <div class="container">
-        <!-- Directory Toolbar -->
         <div class="directory-toolbar">
           <div class="toolbar-left">
-            <div class="toolbar-search">
-              <span class="search-icon" aria-hidden="true">🔍</span>
-              <input
-                id="directorySearchInput"
-                type="search"
-                placeholder="Filter by dish, protein (tofu, paneer), or restaurant..."
-                aria-label="Filter restaurants or dishes"
-              />
-            </div>
             <p class="results-summary" id="resultsSummary">Loading restaurants...</p>
           </div>
 
@@ -151,29 +129,32 @@
             <label class="sort-wrap">
               <span class="sr-only">Sort restaurants by</span>
               <select id="sortSelect">
+                <option value="entrees">Sort: Most Veg/Vegan Entrees</option>
                 <option value="distance">Sort: Closest Proximity</option>
                 <option value="vegan">Sort: Most Vegan Entrees</option>
-                <option value="total">Sort: Most Veg/Vegan Dishes</option>
                 <option value="protein">Sort: Most Plant-Protein Dishes</option>
-                <option value="price">Sort: Price ($ to $$$)</option>
+                <option value="price">Sort: Price ($ to $$$$)</option>
               </select>
             </label>
+            <button class="btn btn-outline btn-sm" id="switchToMapQuickBtn" type="button">
+              🗺️ Map View
+            </button>
             <button class="btn btn-outline mobile-filter-btn" id="openMobileFiltersBtn" type="button">
               ⚙ Filters <span class="filter-count-pill hidden" id="mobileFilterCount">0</span>
             </button>
           </div>
         </div>
 
-        <!-- Active Filter Pills Bar -->
+        <!-- Active Filter Pills -->
         <div class="active-filters hidden" id="activeFiltersBar"></div>
 
         <div class="directory-layout">
-          <!-- Left Column: Restaurant Feed -->
+          <!-- Left Column: Streamlined Restaurant Cards -->
           <div class="results-column">
             <div class="results-grid" id="restaurantList" aria-live="polite"></div>
           </div>
 
-          <!-- Right Sidebar: Sticky Two-Tier Filter Panel -->
+          <!-- Right Column: Sticky Filter Panel (Entrees, Price, Cuisine, Distance, QoL) -->
           <aside class="filter-rail" id="filterRail" aria-label="Restaurant Filters">
             <div class="filter-rail-header">
               <h2>Filters</h2>
@@ -183,95 +164,76 @@
               </div>
             </div>
 
-            <!-- Tier 1: Core Filters -->
-            <div class="filter-tier">
-              <div class="tier-label">Tier 1 · Core Filters</div>
+            <!-- Entrees & Diet -->
+            <div class="filter-group">
+              <label class="field-label" for="minEntreesFilter">Minimum Entrees</label>
+              <select id="minEntreesFilter">
+                <option value="1">1+ Qualifying Entrees</option>
+                <option value="2">2+ Qualifying Entrees</option>
+                <option value="3">3+ Qualifying Entrees</option>
+                <option value="4">4+ Qualifying Entrees</option>
+              </select>
+              <p class="field-hint">Only counts main entrees (excludes plain sides).</p>
+            </div>
 
-              <div class="filter-group">
-                <label class="field-label" for="dietFilter">Diet Focus</label>
-                <div class="segmented" id="dietSegmented" role="group" aria-label="Diet Focus">
-                  <button type="button" class="seg-btn is-active" data-diet="any">Any</button>
-                  <button type="button" class="seg-btn" data-diet="vegan">🌱 Vegan</button>
-                  <button type="button" class="seg-btn" data-diet="vegetarian">🥦 Veg</button>
-                </div>
-                <select id="dietFilter" class="sr-only" aria-hidden="true" tabindex="-1">
-                  <option value="any">Any</option>
-                  <option value="vegan">Vegan</option>
-                  <option value="vegetarian">Vegetarian</option>
-                </select>
+            <div class="filter-group">
+              <span class="field-label">Diet Focus</span>
+              <div class="segmented" id="dietSegmented" role="group" aria-label="Diet Focus">
+                <button type="button" class="seg-btn is-active" data-diet="any">Any</button>
+                <button type="button" class="seg-btn" data-diet="vegan">🌱 Vegan</button>
+                <button type="button" class="seg-btn" data-diet="vegetarian">🥦 Veg</button>
               </div>
+            </div>
 
-              <div class="filter-group">
-                <label class="field-label" for="minEntreesFilter">Minimum Qualifying Entrees</label>
-                <select id="minEntreesFilter">
-                  <option value="1">1+ entrees (Any real meal)</option>
-                  <option value="2">2+ entrees</option>
-                  <option value="3">3+ entrees</option>
-                  <option value="4">4+ entrees</option>
-                </select>
-                <p class="field-hint">Excludes token sides like plain fries or white rice.</p>
+            <!-- Price -->
+            <div class="filter-group">
+              <span class="field-label">Price</span>
+              <div class="price-pills" id="pricePills" role="group" aria-label="Price Tier">
+                <button type="button" class="pill-toggle" data-price="$">$</button>
+                <button type="button" class="pill-toggle" data-price="$$">$$</button>
+                <button type="button" class="pill-toggle" data-price="$$$">$$$</button>
+                <button type="button" class="pill-toggle" data-price="$$$$">$$$$</button>
               </div>
+            </div>
 
-              <div class="filter-group">
-                <label class="field-label" for="neighborhoodFilter">Neighborhood (C-U)</label>
-                <select id="neighborhoodFilter">
-                  <option value="all">All Champaign–Urbana</option>
-                  <option value="Campustown">Campustown (Green St / Wright)</option>
-                  <option value="Downtown Champaign">Downtown Champaign</option>
-                  <option value="Urbana Campus">Urbana Campus (Oregon / Goodwin)</option>
-                  <option value="Downtown Urbana">Downtown Urbana</option>
-                  <option value="South Champaign">South Champaign</option>
-                </select>
-              </div>
+            <!-- Distance -->
+            <div class="filter-group">
+              <label class="field-label" for="maxDistanceFilter">Distance</label>
+              <select id="maxDistanceFilter">
+                <option value="all">All US (No distance cap)</option>
+                <option value="1">Within 1 mile</option>
+                <option value="3">Within 3 miles</option>
+                <option value="5">Within 5 miles</option>
+                <option value="15">Within 15 miles</option>
+                <option value="50">Within 50 miles</option>
+              </select>
+            </div>
 
-              <div class="filter-group">
-                <span class="field-label">Price Tier</span>
-                <div class="price-pills" id="pricePills" role="group" aria-label="Price Tier">
-                  <button type="button" class="pill-toggle" data-price="$">$</button>
-                  <button type="button" class="pill-toggle" data-price="$$">$$</button>
-                  <button type="button" class="pill-toggle" data-price="$$$">$$$</button>
-                  <button type="button" class="pill-toggle" data-price="$$$$">$$$$</button>
-                </div>
-              </div>
-
-              <div class="filter-group">
-                <label class="field-label" for="maxDistanceFilter">
-                  Max Distance: <strong id="distanceReadout">10+ mi</strong>
-                </label>
-                <input id="maxDistanceFilter" type="range" min="0.5" max="10" step="0.5" value="10" />
-                <div class="range-ticks">
-                  <span>0.5 mi</span>
-                  <span>3 mi</span>
-                  <span>5 mi</span>
-                  <span>10+ mi</span>
-                </div>
-              </div>
-
-              <div class="filter-group">
-                <span class="field-label">Cuisine Type</span>
-                <div class="cuisine-list" id="cuisineCheckboxes"></div>
-              </div>
+            <!-- Cuisine Type -->
+            <div class="filter-group">
+              <span class="field-label">Cuisine Type</span>
+              <div class="cuisine-list" id="cuisineCheckboxes"></div>
             </div>
 
             <hr class="divider" />
 
-            <!-- Tier 2: Quality of Life Filters -->
+            <!-- Quality of Life (No Fryer, No Group-Friendly) -->
             <div class="filter-tier">
-              <div class="tier-label">Tier 2 · Quality of Life</div>
+              <div class="tier-label">Quality of Life</div>
+
+              <label class="check-row">
+                <input type="checkbox" id="openNowFilter" />
+                <span>
+                  <strong>🟢 Open Now</strong>
+                  <small>Currently open based on local time</small>
+                </span>
+              </label>
 
               <label class="check-row">
                 <input type="checkbox" id="proteinFilter" />
                 <span>
                   <strong>💪 Plant-Protein Focus</strong>
-                  <small>Tofu, paneer, lentils, beans, tempeh</small>
-                </span>
-              </label>
-
-              <label class="check-row">
-                <input type="checkbox" id="mixedGroupFilter" />
-                <span>
-                  <strong>👥 Mixed-Group Friendly</strong>
-                  <small>Strong omnivore + plant-based options</small>
+                  <small>Tofu, paneer, lentils, beans, tempeh, seitan</small>
                 </span>
               </label>
 
@@ -279,23 +241,15 @@
                 <input type="checkbox" id="noBrothFilter" />
                 <span>
                   <strong>🍲 No Hidden Meat/Fish Broth</strong>
-                  <small>Verified clean stocks &amp; bases</small>
-                </span>
-              </label>
-
-              <label class="check-row">
-                <input type="checkbox" id="dedicatedFryerFilter" />
-                <span>
-                  <strong>🍟 Dedicated Vegetarian Fryer</strong>
-                  <small>No shared meat fryer oil</small>
+                  <small>Verified clean stocks &amp; sauces</small>
                 </span>
               </label>
 
               <label class="check-row">
                 <input type="checkbox" id="modifiableFilter" />
                 <span>
-                  <strong>✏️ Vegan-Modifiable Dishes</strong>
-                  <small>Clear "hold cheese/ghee" notes</small>
+                  <strong>✏️ Vegan-Modifiable Options</strong>
+                  <small>Clear modification notes included</small>
                 </span>
               </label>
             </div>
@@ -305,156 +259,129 @@
     </section>
   </main>
 
-  <!-- VIEW 2: QUALITY STANDARDS -->
-  <section id="view-standards" class="page-view hidden">
-    <div class="container info-page">
-      <div class="info-hero">
-        <div class="eyebrow">Quality &amp; Trust Guardrails</div>
-        <h1>How VegIndex verifies every menu</h1>
-        <p>Generic review apps slap "vegetarian-friendly" on any restaurant that sells french fries. Our 4-stage indexing pipeline protects diners from wasted trips and hidden animal ingredients.</p>
+  <!-- ==================== VIEW 2: GOOGLE MAPS-STYLE SPLIT VIEW ==================== -->
+  <section id="view-map" class="page-view hidden">
+    <!-- Top Horizontal Filter Pill Bar (Google Maps Style) -->
+    <div class="map-topbar">
+      <div class="map-search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          id="mapSearchInput"
+          type="search"
+          placeholder="Search restaurants, dishes, or US city..."
+          aria-label="Search on map"
+        />
       </div>
 
-      <div class="cards-2col">
-        <article class="info-card">
-          <div class="info-icon">🍽️</div>
-          <h3>1. Entree Integrity vs. Token Sides</h3>
-          <p>Side garden salads, plain steamed rice, and french fries are grouped under <strong>Sides</strong> and excluded from minimum entree counts so restaurants cannot inflate their scores.</p>
-        </article>
-        <article class="info-card">
-          <div class="info-icon">💪</div>
-          <h3>2. Plant-Protein Visibility</h3>
-          <p>Every dish flags whether it includes substantive protein—<strong>tofu, tempeh, paneer, chickpeas, lentils, black beans, or seitan</strong>—so you can distinguish balanced meals from carb-only dishes.</p>
-        </article>
-        <article class="info-card">
-          <div class="info-icon">🔍</div>
-          <h3>3. Hidden Ingredient Screening</h3>
-          <p>We surface common kitchen pitfalls upfront: chicken/beef stock in rice or soup, fish sauce or dashi in Thai/Japanese sauces, lard in refried beans, and shared fryers.</p>
-        </article>
-        <article class="info-card">
-          <div class="info-icon">🗓️</div>
-          <h3>4. Freshness &amp; Community Flagging</h3>
-          <p>Every restaurant shows a <strong>Last Verified</strong> audit date and an instant <strong>Flag a Menu Change</strong> button so Champaign–Urbana diners keep data current.</p>
-        </article>
-      </div>
+      <div class="map-filter-pills">
+        <select id="mapPriceSelect" class="map-pill-select" aria-label="Filter by price">
+          <option value="all">Price: Any</option>
+          <option value="$">Price: $</option>
+          <option value="$$">Price: $$</option>
+          <option value="$$$">Price: $$$</option>
+          <option value="$$$$">Price: $$$$</option>
+        </select>
 
-      <div class="cta-banner">
-        <div>
-          <h3>Ready to browse verified Champaign–Urbana menus?</h3>
-          <p>Filter 21 local restaurants across Campustown, Downtown Champaign, and Urbana.</p>
-        </div>
-        <button class="btn btn-primary" type="button" data-nav="explore">Explore Restaurants</button>
+        <select id="mapCuisineSelect" class="map-pill-select" aria-label="Filter by cuisine">
+          <option value="all">Cuisine: All</option>
+        </select>
+
+        <select id="mapEntreesSelect" class="map-pill-select" aria-label="Minimum entrees">
+          <option value="1">Entrees: 1+</option>
+          <option value="2">Entrees: 2+</option>
+          <option value="3">Entrees: 3+</option>
+          <option value="4">Entrees: 4+</option>
+        </select>
+
+        <button type="button" class="map-pill-btn" id="mapOpenNowBtn">🟢 Open Now</button>
+        <button type="button" class="map-pill-btn" id="mapVeganBtn">🌱 Vegan Only</button>
+        <button type="button" class="map-pill-btn" id="mapProteinBtn">💪 Plant Protein</button>
+        <button type="button" class="map-pill-btn map-area-btn" id="searchThisAreaBtn">
+          🔍 Search this area
+        </button>
       </div>
     </div>
-  </section>
 
-  <!-- VIEW 3: MISSION & ROADMAP -->
-  <section id="view-mission" class="page-view hidden">
-    <div class="container info-page">
-      <div class="info-hero">
-        <div class="eyebrow">Product Blueprint &amp; Vision</div>
-        <h1>Built for vegetarians, vegans, and mixed-diet groups</h1>
-        <p>VegIndex replaces coarse dietary labels with granular, dish-by-dish clarity—starting right here in Champaign–Urbana before scaling regionally.</p>
-      </div>
+    <div class="map-split">
+      <!-- Left Scrollable Results Rail -->
+      <aside class="map-results-rail">
+        <div class="map-rail-header">
+          <div>
+            <strong id="mapResultsTitle">Results</strong>
+            <span class="meta" id="mapResultsCount">0 places</span>
+          </div>
+          <select id="mapSortSelect" class="map-sort-select" aria-label="Sort map results">
+            <option value="entrees">Most Entrees</option>
+            <option value="distance">Closest</option>
+            <option value="vegan">Most Vegan</option>
+          </select>
+        </div>
+        <div class="map-cards-list" id="mapCardsList"></div>
+      </aside>
 
-      <div class="cards-3col">
-        <article class="info-card">
-          <h3>Vegetarian &amp; Vegan Diners</h3>
-          <p>Find protein-rich plant-based entrees and modification tips without cross-examining waitstaff at the table.</p>
-        </article>
-        <article class="info-card">
-          <h3>Mixed-Diet Groups</h3>
-          <p>Pick one spot where meat-eaters, vegetarians, and vegans all get genuinely great entrees together.</p>
-        </article>
-        <article class="info-card">
-          <h3>Students &amp; Visitors</h3>
-          <p>Navigate Campustown, Downtown Champaign, and Urbana with real proximity, price tiers, and direct booking links.</p>
-        </article>
-      </div>
-
-      <div class="roadmap-box">
-        <h2>Launch Roadmap</h2>
-        <div class="roadmap-steps">
-          <div class="roadmap-step is-current">
-            <span class="step-tag">Phase 1 · Live</span>
-            <h4>Champaign–Urbana Seed</h4>
-            <p>21+ verified local spots across Campustown, Downtown Champaign, and Urbana with full dish metadata.</p>
-          </div>
-          <div class="roadmap-step is-current">
-            <span class="step-tag">Phase 2 · Live</span>
-            <h4>Search, Sort &amp; Two-Tier UI</h4>
-            <p>Instant dish-level search, Haversine distance sorting, ZIP/GPS fallback, and mobile filter drawer.</p>
-          </div>
-          <div class="roadmap-step">
-            <span class="step-tag">Phase 3 · Next</span>
-            <h4>OCR Menu Sync &amp; Community</h4>
-            <p>Automated menu change detection via OCR + LLM parsing and community accuracy upvotes.</p>
-          </div>
-          <div class="roadmap-step">
-            <span class="step-tag">Phase 4 · Scale</span>
-            <h4>Midwest Campus Expansion</h4>
-            <p>Expand verified indexing to Bloomington-Normal, Peoria, and Chicago suburbs.</p>
-          </div>
+      <!-- Right Interactive Leaflet Map -->
+      <div class="map-canvas-wrap">
+        <div id="leafletMap" class="leaflet-map"></div>
+        <div class="map-area-banner hidden" id="mapBoundsBanner">
+          <span>Filtering to visible map area</span>
+          <button type="button" class="link-btn" id="clearMapBoundsBtn">Show all</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- VIEW 4: SAVED SPOTS -->
-  <section id="view-saved" class="page-view hidden">
+  <!-- ==================== VIEW 3: FAVORITES ==================== -->
+  <section id="view-favorites" class="page-view hidden">
     <div class="container info-page">
       <div class="info-hero">
-        <div class="eyebrow">Dinner Shortlist</div>
-        <h1>Your Saved Champaign–Urbana Spots</h1>
-        <p>Bookmark contenders while browsing to compare vegan/vegetarian entree counts and kitchen flags for your group.</p>
+        <div class="eyebrow">Saved Shortlist</div>
+        <h1>Your Favorite Restaurants</h1>
+        <p>Restaurants you liked while browsing. Click any spot to open its full vegetarian &amp; vegan menu, reservation link, and official website.</p>
       </div>
       <div id="savedList" class="results-grid"></div>
     </div>
   </section>
 
-  <!-- SCREEN 3: SLIDE-OVER RESTAURANT DETAIL DRAWER -->
-  <div class="drawer-backdrop hidden" id="detailBackdrop" aria-hidden="true"></div>
-  <aside
-    class="detail-drawer hidden"
-    id="detailDrawer"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="detailTitle"
-  >
-    <div class="drawer-topbar">
-      <span class="drawer-eyebrow" id="detailNeighborhood">Neighborhood</span>
-      <div class="drawer-top-actions">
-        <button class="btn btn-outline btn-sm" id="detailSaveBtn" type="button">♡ Save</button>
-        <button class="close-drawer-btn" id="closeDetailBtn" type="button" aria-label="Close restaurant details">✕</button>
-      </div>
-    </div>
-    <div class="drawer-body" id="detailBody"></div>
-  </aside>
+  <!-- ==================== VIEW 4: FULL-PAGE RESTAURANT DETAIL ==================== -->
+  <section id="view-restaurant" class="page-view hidden">
+    <div class="container detail-page" id="restaurantDetailPage"></div>
+  </section>
 
   <!-- LOCATION PICKER MODAL -->
   <div class="modal-backdrop hidden" id="locationModal" role="dialog" aria-modal="true" aria-labelledby="locationModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h3 id="locationModalTitle">Set Your Location</h3>
+        <h3 id="locationModalTitle">Set Search Location (US-Wide)</h3>
         <button class="close-drawer-btn" id="closeLocationModal" type="button" aria-label="Close">✕</button>
       </div>
-      <p class="meta">Distances update live for every Champaign–Urbana restaurant.</p>
+      <p class="meta">Use GPS, enter any US ZIP code or City, or pick a city below.</p>
 
       <button class="btn btn-primary btn-full" id="modalUseGpsBtn" type="button">
         ⌖ Use My Current GPS Location
       </button>
 
-      <div class="modal-divider"><span>or choose an anchor / ZIP code</span></div>
+      <div class="modal-divider"><span>or enter a US city or ZIP code</span></div>
 
       <form id="zipForm" class="zip-form">
-        <input id="zipInput" type="text" inputmode="numeric" maxlength="10" placeholder="Enter ZIP (e.g. 61820, 61801, 61821)" aria-label="ZIP Code" />
+        <input
+          id="zipInput"
+          type="text"
+          placeholder="e.g. 61820, 10001, Chicago IL, Austin TX"
+          aria-label="US City or ZIP Code"
+        />
         <button class="btn btn-outline" type="submit">Apply</button>
       </form>
       <p class="form-error hidden" id="zipError"></p>
 
       <div class="preset-locations">
-        <button type="button" class="preset-btn" data-preset="quad">🎓 UIUC Main Quad (61820)</button>
-        <button type="button" class="preset-btn" data-preset="downtown-c">🏙️ Downtown Champaign (Neil &amp; Main)</button>
-        <button type="button" class="preset-btn" data-preset="downtown-u">🌳 Downtown Urbana (Main &amp; Race)</button>
+        <button type="button" class="preset-btn" data-city-modal="all-us">🇺🇸 All US (Nationwide View)</button>
+        <button type="button" class="preset-btn" data-city-modal="champaign">🎓 Champaign–Urbana, IL</button>
+        <button type="button" class="preset-btn" data-city-modal="chicago">🌆 Chicago, IL</button>
+        <button type="button" class="preset-btn" data-city-modal="nyc">🗽 New York, NY</button>
+        <button type="button" class="preset-btn" data-city-modal="la">🌴 Los Angeles, CA</button>
+        <button type="button" class="preset-btn" data-city-modal="sf">🌉 San Francisco &amp; East Bay, CA</button>
+        <button type="button" class="preset-btn" data-city-modal="miami">☀️ Miami, FL</button>
+        <button type="button" class="preset-btn" data-city-modal="austin">🤠 Austin, TX</button>
       </div>
     </div>
   </div>
@@ -467,15 +394,15 @@
         <button class="close-drawer-btn" id="closeFlagModal" type="button" aria-label="Close">✕</button>
       </div>
       <form id="flagForm" class="flag-form">
-        <label class="field-label" for="flagRestaurant">Restaurant Name</label>
-        <input id="flagRestaurant" type="text" required placeholder="e.g. Maize at the Station" />
+        <label class="field-label" for="flagRestaurant">Restaurant Name &amp; City</label>
+        <input id="flagRestaurant" type="text" required placeholder="e.g. Maize at the Station, Champaign IL" />
 
-        <label class="field-label" for="flagType">What would you like to report?</label>
+        <label class="field-label" for="flagType">Report Type</label>
         <select id="flagType">
-          <option value="menu-update">Menu item added / removed / changed price</option>
+          <option value="menu-update">Menu item added / removed / changed</option>
           <option value="hidden-ingredient">Hidden animal ingredient (broth, lard, fish sauce)</option>
-          <option value="suggest-new">Suggest a new Champaign–Urbana restaurant</option>
-          <option value="booking-link">Broken reservation / website link</option>
+          <option value="suggest-new">Suggest a new US restaurant</option>
+          <option value="hours-link">Update hours, reservation, or website link</option>
         </select>
 
         <label class="field-label" for="flagDetails">Details</label>
@@ -494,20 +421,24 @@
     </div>
   </div>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="siteFooter">
     <div class="container footer-inner">
       <div>
-        <strong>VegIndex</strong> · Menu-Level Vegetarian &amp; Vegan Indexing for Champaign–Urbana
+        <strong>VegIndex</strong> · US-Wide Menu-Level Vegetarian &amp; Vegan Indexing
       </div>
       <div class="footer-links">
-        <button type="button" class="link-btn" data-nav="explore">Directory</button>
-        <button type="button" class="link-btn" data-nav="standards">Quality Standards</button>
-        <button type="button" class="link-btn" data-nav="mission">Blueprint</button>
+        <button type="button" class="link-btn" data-nav="list">List View</button>
+        <button type="button" class="link-btn" data-nav="map">Map View</button>
+        <button type="button" class="link-btn" data-nav="favorites">Favorites</button>
         <button type="button" class="link-btn" id="footerFlagBtn">Flag a Menu</button>
       </div>
     </div>
   </footer>
 
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
   <script src="restaurants-data.js"></script>
   <script src="app.js"></script>
 </body>
