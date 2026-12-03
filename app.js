@@ -167,9 +167,11 @@
     return "#";
   }
 
+  const enrichQueue = [];
+
   function getCachedGoogle(id) {
     const entry = state.googleCache[id];
-    if (!entry) return null;
+    if (!entry || !entry.found) return null;
     if (Date.now() - (entry.ts || 0) > GPLACES_TTL_MS) return null;
     return entry;
   }
@@ -180,28 +182,35 @@
     return safeUrl(r.imageUrl || FALLBACK_SVG);
   }
 
+  function pumpEnrichQueue() {
+    while (inflightPlaces.size < 4 && enrichQueue.length > 0) {
+      const r = enrichQueue.shift();
+      if (!r || getCachedGoogle(r.id) || inflightPlaces.has(r.id)) continue;
+
+      inflightPlaces.add(r.id);
+      const q = `${r.name}, ${r.address}`;
+      fetch(`/api/place-info?q=${encodeURIComponent(q)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data || !data.found) return;
+          state.googleCache[r.id] = { ...data, ts: Date.now() };
+          saveJsonStorage(STORAGE_GPLACES_KEY, state.googleCache);
+          updateEnrichedElements(r, data);
+        })
+        .catch(() => {})
+        .finally(() => {
+          inflightPlaces.delete(r.id);
+          pumpEnrichQueue();
+        });
+    }
+  }
+
   function enrichRestaurantWithGoogle(r) {
     if (!state.placesEnabled || !r) return;
     if (getCachedGoogle(r.id) || inflightPlaces.has(r.id)) return;
-    if (inflightPlaces.size >= 4) return;
-
-    inflightPlaces.add(r.id);
-    const q = `${r.name}, ${r.address}`;
-    fetch(`/api/place-info?q=${encodeURIComponent(q)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data) return;
-        state.googleCache[r.id] = { ...data, ts: Date.now() };
-        saveJsonStorage(STORAGE_GPLACES_KEY, state.googleCache);
-
-        if (data.found) {
-          updateEnrichedElements(r, data);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        inflightPlaces.delete(r.id);
-      });
+    if (enrichQueue.some((item) => item.id === r.id)) return;
+    enrichQueue.push(r);
+    pumpEnrichQueue();
   }
 
   function updateEnrichedElements(r, g) {
@@ -676,6 +685,16 @@
 
   function ensureMapInitialized() {
     if (state.mapsApiKey && !googleMap) {
+      window.gm_authFailure = () => {
+        console.warn("VegIndex: Google Maps key rejected (check HTTP referrer or billing). Falling back to OpenStreetMap.");
+        googleMap = null;
+        state.mapsApiKey = "";
+        const mapEl = document.getElementById("leafletMap");
+        if (mapEl) mapEl.innerHTML = "";
+        initLeafletFallback();
+        if (state.activeView === "map") renderMapView();
+      };
+
       loadGoogleMapsScript(state.mapsApiKey)
         .then(() => {
           if (googleMap) return;

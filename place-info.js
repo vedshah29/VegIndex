@@ -25,7 +25,12 @@ module.exports = async function handler(req, res) {
     });
 
     if (!response.ok) {
-      return res.status(200).json({ found: false, status: response.status });
+      let detail = "";
+      try {
+        const errJson = await response.json();
+        detail = errJson && errJson.error && errJson.error.message ? errJson.error.message : "";
+      } catch {}
+      return res.status(200).json({ found: false, status: response.status, detail });
     }
 
     const data = await response.json();
