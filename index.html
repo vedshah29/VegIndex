@@ -65,54 +65,25 @@
 
   <!-- ==================== VIEW 1: LIST VIEW ==================== -->
   <main id="view-list" class="page-view">
-    <!-- Clean, US-Wide Compact Hero (No right-side dark box) -->
+    <!-- Consolidated Compact Search Header -->
     <section class="hero-section">
-      <div class="container hero-single">
-        <div class="eyebrow">
-          <span class="dot" aria-hidden="true"></span>
-          US-Wide Menu-Level Veg &amp; Vegan Index
-        </div>
-        <h1>Find restaurants by real vegetarian &amp; vegan entrees.</h1>
-        <p class="hero-lead">
-          Skip the misleading "vegetarian-friendly" tags. Browse verified menus across the U.S. with
-          real entree counts, plant-protein details, and live open/closed hours.
-        </p>
+      <div class="container hero-compact">
+        <h1>Find real vegetarian &amp; vegan entrees.</h1>
 
-        <!-- Primary Search & Near Me Bar -->
         <div class="hero-search-box">
           <div class="search-input-wrap">
             <span class="search-icon" aria-hidden="true">🔍</span>
             <input
               id="heroSearchInput"
               type="search"
-              placeholder="Search dish, restaurant, city, or cuisine (e.g. falafel, paneer, Chicago, NYC)..."
-              aria-label="Search restaurants, cities, or menu dishes"
+              placeholder="Search dish, restaurant, or cuisine..."
+              aria-label="Search restaurants or menu dishes"
             />
             <button class="clear-search hidden" id="clearHeroSearch" type="button" aria-label="Clear search">✕</button>
           </div>
-          <button class="btn btn-primary" id="findNearMeBtn" type="button">
+          <button class="btn btn-primary btn-sm" id="findNearMeBtn" type="button">
             <span aria-hidden="true">⌖</span> Near Me
           </button>
-        </div>
-
-        <!-- US City Jump Pills -->
-        <div class="city-bar" aria-label="Jump to US city">
-          <span class="chips-label">Explore cities:</span>
-          <button class="chip is-active" type="button" data-city-preset="all-us">All US</button>
-          <button class="chip" type="button" data-city-preset="champaign">Champaign–Urbana, IL</button>
-          <button class="chip" type="button" data-city-preset="chicago">Chicago, IL</button>
-          <button class="chip" type="button" data-city-preset="nyc">New York, NY</button>
-          <button class="chip" type="button" data-city-preset="la">Los Angeles, CA</button>
-          <button class="chip" type="button" data-city-preset="sf">San Francisco, CA</button>
-          <button class="chip" type="button" data-city-preset="austin">Austin, TX</button>
-          <button class="chip" type="button" data-city-preset="seattle">Seattle, WA</button>
-          <button class="chip" type="button" data-city-preset="boston">Boston, MA</button>
-          <button class="chip" type="button" data-city-preset="dc">Washington, DC</button>
-          <button class="chip" type="button" data-city-preset="denver">Denver, CO</button>
-          <button class="chip" type="button" data-city-preset="miami">Miami, FL</button>
-          <button class="chip" type="button" data-city-preset="philly">Philadelphia, PA</button>
-          <button class="chip" type="button" data-city-preset="portland">Portland, OR</button>
-          <button class="chip" type="button" data-city-preset="vegas">Las Vegas, NV</button>
         </div>
       </div>
     </section>
@@ -296,13 +267,35 @@
         <button type="button" class="map-pill-btn" id="mapOpenNowBtn">🟢 Open Now</button>
         <button type="button" class="map-pill-btn" id="mapVeganBtn">🌱 Vegan Only</button>
         <button type="button" class="map-pill-btn" id="mapProteinBtn">💪 Plant Protein</button>
-        <button type="button" class="map-pill-btn map-area-btn" id="searchThisAreaBtn">
-          🔍 Search this area
-        </button>
+
+        <div class="map-right-controls">
+          <select id="mapLocationSelect" class="map-pill-select" aria-label="Jump to location">
+            <option value="all-us">📍 All US</option>
+            <option value="gps">⌖ Near Me (GPS)</option>
+            <option value="champaign">📍 Champaign–Urbana, IL</option>
+            <option value="chicago">📍 Chicago, IL</option>
+            <option value="nyc">📍 New York, NY</option>
+            <option value="la">📍 Los Angeles, CA</option>
+            <option value="sf">📍 San Francisco, CA</option>
+            <option value="austin">📍 Austin, TX</option>
+            <option value="seattle">📍 Seattle, WA</option>
+            <option value="boston">📍 Boston, MA</option>
+            <option value="dc">📍 Washington, DC</option>
+            <option value="denver">📍 Denver, CO</option>
+            <option value="miami">📍 Miami, FL</option>
+            <option value="philly">📍 Philadelphia, PA</option>
+            <option value="portland">📍 Portland, OR</option>
+            <option value="vegas">📍 Las Vegas, NV</option>
+            <option value="custom-zip">🔍 Custom City / ZIP...</option>
+          </select>
+          <button type="button" class="map-pill-btn map-area-btn" id="searchThisAreaBtn">
+            Search this area
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="map-split">
+    <div class="map-split" id="mapSplitContainer">
       <!-- Left Scrollable Results Rail -->
       <aside class="map-results-rail">
         <div class="map-rail-header">
@@ -319,7 +312,10 @@
         <div class="map-cards-list" id="mapCardsList"></div>
       </aside>
 
-      <!-- Right Interactive Leaflet Map -->
+      <!-- Middle Google Maps-Style Restaurant Preview Panel -->
+      <aside class="map-preview-panel hidden" id="mapPreviewPanel" aria-label="Selected restaurant preview"></aside>
+
+      <!-- Right Interactive Map -->
       <div class="map-canvas-wrap">
         <div id="leafletMap" class="leaflet-map"></div>
         <div class="map-area-banner hidden" id="mapBoundsBanner">

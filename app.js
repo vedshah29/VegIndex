@@ -69,6 +69,8 @@
   const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const STORAGE_SAVED_KEY = "vegindex_saved_ids_v2";
   const STORAGE_FLAGS_KEY = "vegindex_flagged_reports_v2";
+  const STORAGE_GPLACES_KEY = "vegindex_gplaces_v1";
+  const GPLACES_TTL_MS = 24 * 60 * 60 * 1000;
 
   const FALLBACK_SVG =
     "data:image/svg+xml;charset=UTF-8," +
@@ -105,12 +107,22 @@
     selectedId: null,
     detailFilter: "all",
     highlightedMapId: null,
+    mapPreviewId: null,
+    mapPreviewTab: "overview",
     mapBounds: null,
+    mapsApiKey: "",
+    placesEnabled: false,
+    googleCache: loadJsonStorage(STORAGE_GPLACES_KEY, {}),
     savedIds: new Set(loadJsonStorage(STORAGE_SAVED_KEY, []))
   };
 
   let leafletMap = null;
   let markerLayer = null;
+  let googleMap = null;
+  let googleInfoWindow = null;
+  let googleScriptPromise = null;
+  let cardObserver = null;
+  const inflightPlaces = new Set();
   const markersById = new Map();
 
   // ==================== STORAGE & SAFE UTILS ====================
@@ -141,6 +153,9 @@
   }
 
   function safeUrl(url) {
+    if (typeof url === "string" && url.startsWith("/api/")) {
+      return url;
+    }
     try {
       const parsed = new URL(url);
       if (parsed.protocol === "https:" || parsed.protocol === "http:") {
@@ -150,6 +165,81 @@
       // Invalid URL
     }
     return "#";
+  }
+
+  function getCachedGoogle(id) {
+    const entry = state.googleCache[id];
+    if (!entry) return null;
+    if (Date.now() - (entry.ts || 0) > GPLACES_TTL_MS) return null;
+    return entry;
+  }
+
+  function getRestaurantPhoto(r) {
+    const g = getCachedGoogle(r.id);
+    if (g && g.photoUrl) return safeUrl(g.photoUrl);
+    return safeUrl(r.imageUrl || FALLBACK_SVG);
+  }
+
+  function enrichRestaurantWithGoogle(r) {
+    if (!state.placesEnabled || !r) return;
+    if (getCachedGoogle(r.id) || inflightPlaces.has(r.id)) return;
+    if (inflightPlaces.size >= 4) return;
+
+    inflightPlaces.add(r.id);
+    const q = `${r.name}, ${r.address}`;
+    fetch(`/api/place-info?q=${encodeURIComponent(q)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        state.googleCache[r.id] = { ...data, ts: Date.now() };
+        saveJsonStorage(STORAGE_GPLACES_KEY, state.googleCache);
+
+        if (data.found) {
+          updateEnrichedElements(r, data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        inflightPlaces.delete(r.id);
+      });
+  }
+
+  function updateEnrichedElements(r, g) {
+    if (g.photoUrl) {
+      document.querySelectorAll(`[data-photo-id="${r.id}"]`).forEach((img) => {
+        if (img.getAttribute("src") !== g.photoUrl) {
+          img.setAttribute("src", g.photoUrl);
+        }
+      });
+    }
+    if (typeof g.rating === "number") {
+      const countText = g.userRatingCount ? ` (${g.userRatingCount.toLocaleString()})` : "";
+      document.querySelectorAll(`[data-rating-id="${r.id}"]`).forEach((el) => {
+        el.textContent = `★ ${g.rating.toFixed(1)}${countText}`;
+        el.classList.remove("hidden");
+      });
+    }
+  }
+
+  function observeVisibleCards() {
+    if (!state.placesEnabled || typeof IntersectionObserver === "undefined") return;
+    if (!cardObserver) {
+      cardObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const id = entry.target.getAttribute("data-observe-id");
+            const r = state.restaurants.find((item) => item.id === id);
+            if (r) enrichRestaurantWithGoogle(r);
+            cardObserver.unobserve(entry.target);
+          });
+        },
+        { rootMargin: "120px" }
+      );
+    }
+    document.querySelectorAll("[data-observe-id]").forEach((el) => {
+      cardObserver.observe(el);
+    });
   }
 
   function haversineMiles(lat1, lng1, lat2, lng2) {
@@ -424,7 +514,12 @@
   function buildRestaurantCardHtml({ restaurant: r, metrics: m, matchedDishes }) {
     const isSaved = state.savedIds.has(r.id);
     const status = m.openStatus;
-    const imgSrc = safeUrl(r.imageUrl || FALLBACK_SVG);
+    const imgSrc = getRestaurantPhoto(r);
+    const g = getCachedGoogle(r.id);
+    const hasRating = g && typeof g.rating === "number";
+    const ratingText = hasRating
+      ? `★ ${g.rating.toFixed(1)}${g.userRatingCount ? ` (${g.userRatingCount.toLocaleString()})` : ""}`
+      : "";
 
     const distancePill =
       m.distanceMi !== null
@@ -445,11 +540,13 @@
         tabindex="0"
         role="button"
         data-open-detail="${escapeHtml(r.id)}"
+        data-observe-id="${escapeHtml(r.id)}"
         aria-label="Open ${escapeHtml(r.name)} menu"
       >
         <div class="card-photo-wrap">
           <img
             class="card-photo"
+            data-photo-id="${escapeHtml(r.id)}"
             src="${imgSrc}"
             alt="${escapeHtml(r.name)} dish"
             loading="lazy"
@@ -468,6 +565,7 @@
                 <span>${escapeHtml(r.cuisine)}</span>
                 <span>·</span>
                 <span>${escapeHtml(r.priceTier)}</span>
+                <span class="rating-pill ${hasRating ? "" : "hidden"}" data-rating-id="${escapeHtml(r.id)}">${escapeHtml(ratingText)}</span>
               </div>
             </div>
 
@@ -534,11 +632,80 @@
     }
 
     listEl.innerHTML = matches.map(buildRestaurantCardHtml).join("");
+    observeVisibleCards();
   }
 
-  // ==================== MAP VIEW RENDERING ====================
+  // ==================== MAP VIEW RENDERING (GOOGLE MAPS + LEAFLET FALLBACK) ====================
+  function loadGoogleMapsScript(apiKey) {
+    if (window.google && window.google.maps) return Promise.resolve();
+    if (googleScriptPromise) return googleScriptPromise;
+    googleScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly`;
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Google Maps script failed"));
+      document.head.appendChild(script);
+    });
+    return googleScriptPromise;
+  }
+
+  function panMapTo(lat, lng, zoom) {
+    if (googleMap) {
+      googleMap.panTo({ lat, lng });
+      if (zoom) googleMap.setZoom(zoom);
+    } else if (leafletMap) {
+      leafletMap.setView([lat, lng], zoom || leafletMap.getZoom(), { animate: true });
+    }
+  }
+
+  function getCurrentMapBounds() {
+    if (googleMap) {
+      const b = googleMap.getBounds();
+      if (!b) return null;
+      return {
+        contains: ([lat, lng]) => b.contains({ lat, lng })
+      };
+    }
+    if (leafletMap) {
+      return leafletMap.getBounds();
+    }
+    return null;
+  }
+
   function ensureMapInitialized() {
-    if (leafletMap || typeof L === "undefined") return;
+    if (state.mapsApiKey && !googleMap) {
+      loadGoogleMapsScript(state.mapsApiKey)
+        .then(() => {
+          if (googleMap) return;
+          const el = document.getElementById("leafletMap");
+          if (!el || !(window.google && window.google.maps)) return;
+          googleMap = new window.google.maps.Map(el, {
+            center: { lat: state.anchor.lat, lng: state.anchor.lng },
+            zoom: state.anchor.zoom || 4,
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: true
+          });
+          googleInfoWindow = new window.google.maps.InfoWindow();
+          if (state.activeView === "map") renderMapView();
+        })
+        .catch(() => {
+          // Fall back to Leaflet if Google Maps script fails
+          initLeafletFallback();
+          if (state.activeView === "map") renderMapView();
+        });
+      return;
+    }
+
+    if (!state.mapsApiKey) {
+      initLeafletFallback();
+    }
+  }
+
+  function initLeafletFallback() {
+    if (leafletMap || googleMap || typeof L === "undefined") return;
 
     leafletMap = L.map("leafletMap", {
       center: [state.anchor.lat, state.anchor.lng],
@@ -557,10 +724,16 @@
   function buildMapCardHtml({ restaurant: r, metrics: m }) {
     const status = m.openStatus;
     const isHighlighted = state.highlightedMapId === r.id;
-    const imgSrc = safeUrl(r.imageUrl || FALLBACK_SVG);
+    const imgSrc = getRestaurantPhoto(r);
+    const g = getCachedGoogle(r.id);
+    const hasRating = g && typeof g.rating === "number";
 
     return `
-      <div class="map-card ${isHighlighted ? "is-highlighted" : ""}" data-map-card="${escapeHtml(r.id)}">
+      <div
+        class="map-card ${isHighlighted ? "is-highlighted" : ""}"
+        data-map-card="${escapeHtml(r.id)}"
+        data-observe-id="${escapeHtml(r.id)}"
+      >
         <div>
           <h4 class="map-card-title">${escapeHtml(r.name)}</h4>
           <div class="map-card-meta">
@@ -573,6 +746,9 @@
               ${escapeHtml(status.label)}
             </span>
             <span class="status-hours">· ${escapeHtml(status.detail)}</span>
+            <span class="rating-pill ${hasRating ? "" : "hidden"}" data-rating-id="${escapeHtml(r.id)}">
+              ${hasRating ? `★ ${g.rating.toFixed(1)}` : ""}
+            </span>
           </div>
           <div class="map-card-badges">
             <span class="map-entree-chip">🍽️ ${m.entreeCount} Entrees</span>
@@ -582,6 +758,7 @@
         </div>
         <div class="map-card-thumb">
           <img
+            data-photo-id="${escapeHtml(r.id)}"
             src="${imgSrc}"
             alt="${escapeHtml(r.name)}"
             loading="lazy"
@@ -590,6 +767,45 @@
         </div>
       </div>
     `;
+  }
+
+  function buildMapPopupHtml(r, m) {
+    const status = m.openStatus;
+    const imgSrc = getRestaurantPhoto(r);
+    const g = getCachedGoogle(r.id);
+    const ratingHtml =
+      g && typeof g.rating === "number"
+        ? `<span style="font-size:12px;font-weight:700;color:#7c4a03;margin-left:6px;">★ ${g.rating.toFixed(1)}</span>`
+        : "";
+    return `
+      <div class="map-popup">
+        <img data-photo-id="${escapeHtml(r.id)}" src="${imgSrc}" alt="${escapeHtml(r.name)}" onerror="this.onerror=null;this.src='${FALLBACK_SVG}';" />
+        <h4>${escapeHtml(r.name)}${ratingHtml}</h4>
+        <div style="font-size:12px;color:#516157;margin-bottom:4px;">${escapeHtml(r.cuisine)} · ${escapeHtml(r.priceTier)} · ${escapeHtml(r.city)}, ${escapeHtml(r.state)}</div>
+        <div style="font-size:12px;font-weight:700;color:${status.isOpen ? "#15803d" : "#c81e1e"};margin-bottom:6px;">
+          ● ${escapeHtml(status.label)} · ${escapeHtml(status.detail)}
+        </div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">
+          🍽️ ${m.entreeCount} Entrees · 🌱 ${m.veganCount} Vegan
+        </div>
+        <button type="button" class="btn btn-primary btn-sm btn-full" data-open-detail="${escapeHtml(r.id)}">
+          View Full Menu →
+        </button>
+      </div>
+    `;
+  }
+
+  function buildGooglePinIcon(entreeCount, isOpen, isActive) {
+    const bg = isActive ? "#c85a20" : isOpen ? "#157a55" : "#64748b";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="28" viewBox="0 0 44 28">
+      <rect x="1" y="1" width="42" height="24" rx="12" fill="${bg}" stroke="#ffffff" stroke-width="2"/>
+      <text x="22" y="17" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="11" font-weight="700">${entreeCount}E</text>
+    </svg>`;
+    return {
+      url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
+      scaledSize: new window.google.maps.Size(44, 28),
+      anchor: new window.google.maps.Point(22, 14)
+    };
   }
 
   function renderMapView() {
@@ -617,9 +833,28 @@
       }
     } else {
       listEl.innerHTML = matches.map(buildMapCardHtml).join("");
+      observeVisibleCards();
     }
 
-    if (leafletMap && markerLayer) {
+    if (googleMap && window.google && window.google.maps) {
+      markersById.forEach((m) => m.setMap(null));
+      markersById.clear();
+
+      matches.forEach(({ restaurant: r, metrics: m }) => {
+        const marker = new window.google.maps.Marker({
+          position: { lat: r.lat, lng: r.lng },
+          map: googleMap,
+          title: r.name,
+          icon: buildGooglePinIcon(m.entreeCount, m.openStatus.isOpen, state.highlightedMapId === r.id)
+        });
+
+        marker.addListener("click", () => {
+          openMapPreview(r.id);
+        });
+
+        markersById.set(r.id, marker);
+      });
+    } else if (leafletMap && markerLayer) {
       markerLayer.clearLayers();
       markersById.clear();
 
@@ -638,27 +873,8 @@
           })
         });
 
-        const imgSrc = safeUrl(r.imageUrl || FALLBACK_SVG);
-        const popupHtml = `
-          <div class="map-popup">
-            <img src="${imgSrc}" alt="${escapeHtml(r.name)}" onerror="this.onerror=null;this.src='${FALLBACK_SVG}';" />
-            <h4>${escapeHtml(r.name)}</h4>
-            <div style="font-size:12px;color:#516157;margin-bottom:4px;">${escapeHtml(r.cuisine)} · ${escapeHtml(r.priceTier)} · ${escapeHtml(r.city)}, ${escapeHtml(r.state)}</div>
-            <div style="font-size:12px;font-weight:700;color:${status.isOpen ? "#15803d" : "#c81e1e"};margin-bottom:6px;">
-              ● ${escapeHtml(status.label)} · ${escapeHtml(status.detail)}
-            </div>
-            <div style="font-size:12px;font-weight:700;margin-bottom:8px;">
-              🍽️ ${m.entreeCount} Entrees · 🌱 ${m.veganCount} Vegan
-            </div>
-            <button type="button" class="btn btn-primary btn-sm btn-full" data-open-detail="${escapeHtml(r.id)}">
-              View Full Menu →
-            </button>
-          </div>
-        `;
-
-        marker.bindPopup(popupHtml);
         marker.on("click", () => {
-          state.highlightedMapId = r.id;
+          openMapPreview(r.id);
         });
         marker.addTo(markerLayer);
         markersById.set(r.id, marker);
@@ -666,6 +882,220 @@
     }
 
     syncMapFilterControls();
+    renderMapPreviewPanel();
+  }
+
+  function openMapPreview(id) {
+    const r = state.restaurants.find((x) => x.id === id);
+    if (!r) return;
+    state.highlightedMapId = id;
+    state.mapPreviewId = id;
+    enrichRestaurantWithGoogle(r);
+
+    const currentZoom = googleMap ? googleMap.getZoom() : leafletMap ? leafletMap.getZoom() : 12;
+    panMapTo(r.lat, r.lng, Math.max(currentZoom || 12, 13));
+    renderMapView();
+    if (leafletMap) {
+      setTimeout(() => leafletMap.invalidateSize(), 60);
+    }
+  }
+
+  function closeMapPreview() {
+    state.mapPreviewId = null;
+    state.highlightedMapId = null;
+    renderMapView();
+    if (leafletMap) {
+      setTimeout(() => leafletMap.invalidateSize(), 60);
+    }
+  }
+
+  function renderMapPreviewPanel() {
+    const splitEl = document.getElementById("mapSplitContainer");
+    const panelEl = document.getElementById("mapPreviewPanel");
+    if (!splitEl || !panelEl) return;
+
+    if (!state.mapPreviewId) {
+      splitEl.classList.remove("has-preview");
+      panelEl.classList.add("hidden");
+      panelEl.innerHTML = "";
+      return;
+    }
+
+    const r = state.restaurants.find((x) => x.id === state.mapPreviewId);
+    if (!r) {
+      splitEl.classList.remove("has-preview");
+      panelEl.classList.add("hidden");
+      return;
+    }
+
+    splitEl.classList.add("has-preview");
+    panelEl.classList.remove("hidden");
+
+    const m = getMetrics(r);
+    const status = m.openStatus;
+    const isSaved = state.savedIds.has(r.id);
+    const imgSrc = getRestaurantPhoto(r);
+    const g = getCachedGoogle(r.id);
+    const hasRating = g && typeof g.rating === "number";
+    const ratingText = hasRating
+      ? `★ ${g.rating.toFixed(1)}${g.userRatingCount ? ` (${g.userRatingCount.toLocaleString()})` : ""}`
+      : "";
+
+    const mapsUrl =
+      (g && g.googleMapsUri) ||
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${r.name}, ${r.address}`
+      )}`;
+
+    const reserveActionHtml =
+      r.reservationRequired && r.reservationUrl
+        ? `
+          <a class="preview-action-item" href="${safeUrl(r.reservationUrl)}" target="_blank" rel="noopener noreferrer">
+            <span class="preview-action-circle">📅</span>
+            <span>Reserve</span>
+          </a>
+        `
+        : `
+          <div class="preview-action-item is-muted" title="No reservation needed — Walk-in only">
+            <span class="preview-action-circle">🚶</span>
+            <span>Walk-in</span>
+          </div>
+        `;
+
+    let tabBodyHtml = "";
+    if (state.mapPreviewTab === "menu") {
+      const grouped = {};
+      SECTION_ORDER.forEach((sec) => {
+        grouped[sec] = [];
+      });
+      (r.menuItems || []).forEach((item) => {
+        const sec = grouped[item.section] ? item.section : "Entrees";
+        grouped[sec].push(item);
+      });
+
+      tabBodyHtml = SECTION_ORDER.filter((sec) => grouped[sec].length > 0)
+        .map((sec) => {
+          const rows = grouped[sec]
+            .map((item) => {
+              const emoji = item.diet === "vegan" ? "🌱" : "🥦";
+              return `
+                <div class="preview-menu-item">
+                  <div style="font-weight:700;">${emoji} ${escapeHtml(item.name)}</div>
+                  <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:2px;">
+                    ${item.diet === "vegan" ? "Vegan" : "Vegetarian"}${
+                item.hasProtein ? ` · 💪 ${escapeHtml(item.proteinSource)}` : ""
+              }${item.modifiableToVegan ? " · ✏️ Vegan-Modifiable" : ""}
+                  </div>
+                  ${item.notes ? `<div style="font-size:0.78rem;color:var(--ink-muted);margin-top:2px;">${escapeHtml(item.notes)}</div>` : ""}
+                </div>
+              `;
+            })
+            .join("");
+
+          return `
+            <div>
+              <h4 style="margin:4px 0 6px;color:var(--emerald-dark);font-size:0.86rem;text-transform:uppercase;letter-spacing:0.04em;">
+                ${sec === "Entrees" ? "🍽️ " : ""}${escapeHtml(sec)} (${grouped[sec].length})
+              </h4>
+              ${rows}
+            </div>
+          `;
+        })
+        .join("");
+    } else {
+      tabBodyHtml = `
+        <div class="metrics-row">
+          <span class="entree-hero-badge">🍽️ ${m.entreeCount} Entrees</span>
+          <span class="badge badge-vegan">🌱 ${m.veganCount} Vegan</span>
+          ${m.vegOnlyCount > 0 ? `<span class="badge badge-veg">🥦 ${m.vegOnlyCount} Veg</span>` : ""}
+          ${r.hasPlantProtein ? `<span class="badge badge-protein">💪 ${m.proteinCount} Protein</span>` : ""}
+        </div>
+
+        <div class="preview-info-row">
+          <span>📍</span>
+          <span>${escapeHtml(r.address)}</span>
+        </div>
+
+        <div class="preview-info-row">
+          <span>🕒</span>
+          <span>
+            <strong style="color:${status.isOpen ? "var(--open-green)" : "var(--closed-red)"};">${escapeHtml(
+        status.label
+      )}</strong> · ${escapeHtml(status.detail)}
+          </span>
+        </div>
+
+        <div class="preview-info-row">
+          <span>🍲</span>
+          <span>${escapeHtml(r.kitchenNotes || "Menu items audited for plant-based clarity.")}</span>
+        </div>
+
+        <div class="preview-info-row">
+          <span>${r.reservationRequired ? "📅" : "🚶"}</span>
+          <span>${
+            r.reservationRequired
+              ? `Reservations via <strong>${escapeHtml(r.reservationPlatform)}</strong>`
+              : "<strong>No reservation needed — Walk-in only</strong>"
+          }</span>
+        </div>
+      `;
+    }
+
+    panelEl.innerHTML = `
+      <div class="preview-photo-banner">
+        <img
+          data-photo-id="${escapeHtml(r.id)}"
+          src="${imgSrc}"
+          alt="${escapeHtml(r.name)}"
+          onerror="this.onerror=null;this.src='${FALLBACK_SVG}';"
+        />
+        <button type="button" class="preview-close-btn" id="closeMapPreviewBtn" aria-label="Close preview">✕</button>
+      </div>
+
+      <div class="preview-header">
+        <h2>${escapeHtml(r.name)}</h2>
+        <div class="card-subtitle">
+          <span class="rating-pill ${hasRating ? "" : "hidden"}" data-rating-id="${escapeHtml(r.id)}">${escapeHtml(ratingText)}</span>
+          <span>${escapeHtml(r.cuisine)}</span>
+          <span>·</span>
+          <span>${escapeHtml(r.priceTier)}</span>
+          <span>·</span>
+          <span>${escapeHtml(r.city)}, ${escapeHtml(r.state)}</span>
+        </div>
+      </div>
+
+      <div class="preview-tabs" role="tablist">
+        <button type="button" class="preview-tab ${state.mapPreviewTab === "overview" ? "is-active" : ""}" data-preview-tab="overview">
+          Overview
+        </button>
+        <button type="button" class="preview-tab ${state.mapPreviewTab === "menu" ? "is-active" : ""}" data-preview-tab="menu">
+          Menu (${r.menuItems.length})
+        </button>
+      </div>
+
+      <div class="preview-actions-row">
+        <a class="preview-action-item" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">
+          <span class="preview-action-circle">🧭</span>
+          <span>Directions</span>
+        </a>
+        <button type="button" class="preview-action-item ${isSaved ? "is-active" : ""}" data-toggle-save="${escapeHtml(r.id)}">
+          <span class="preview-action-circle">${isSaved ? "♥" : "♡"}</span>
+          <span>${isSaved ? "Saved" : "Save"}</span>
+        </button>
+        <a class="preview-action-item" href="${safeUrl(r.websiteUrl)}" target="_blank" rel="noopener noreferrer">
+          <span class="preview-action-circle">🌐</span>
+          <span>Website</span>
+        </a>
+        ${reserveActionHtml}
+      </div>
+
+      <div class="preview-body">
+        ${tabBodyHtml}
+        <button type="button" class="btn btn-primary btn-full" data-open-detail="${escapeHtml(r.id)}" style="margin-top:6px;">
+          Open Full Restaurant Page →
+        </button>
+      </div>
+    `;
   }
 
   function syncMapFilterControls() {
@@ -677,6 +1107,11 @@
       state.prices.size === 1 ? Array.from(state.prices)[0] : "all";
     document.getElementById("mapCuisineSelect").value =
       state.cuisines.size === 1 ? Array.from(state.cuisines)[0] : "all";
+
+    const locSelect = document.getElementById("mapLocationSelect");
+    if (locSelect) {
+      locSelect.value = CITY_PRESETS[state.activeCityKey] ? state.activeCityKey : "all-us";
+    }
 
     document.getElementById("mapOpenNowBtn").classList.toggle("is-active", state.openNowOnly);
     document.getElementById("mapVeganBtn").classList.toggle("is-active", state.diet === "vegan");
@@ -704,6 +1139,7 @@
     }
 
     savedEl.innerHTML = saved.map(buildRestaurantCardHtml).join("");
+    observeVisibleCards();
   }
 
   function updateSavedBadge() {
@@ -729,14 +1165,22 @@
     const r = state.restaurants.find((item) => item.id === state.selectedId);
     if (!r) return;
 
+    enrichRestaurantWithGoogle(r);
     const m = getMetrics(r);
     const status = m.openStatus;
     const isSaved = state.savedIds.has(r.id);
-    const imgSrc = safeUrl(r.imageUrl || FALLBACK_SVG);
+    const imgSrc = getRestaurantPhoto(r);
+    const g = getCachedGoogle(r.id);
+    const hasRating = g && typeof g.rating === "number";
+    const ratingText = hasRating
+      ? `★ ${g.rating.toFixed(1)}${g.userRatingCount ? ` (${g.userRatingCount.toLocaleString()})` : ""}`
+      : "";
 
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      `${r.name}, ${r.address}`
-    )}`;
+    const mapsUrl =
+      (g && g.googleMapsUri) ||
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${r.name}, ${r.address}`
+      )}`;
 
     const items = (r.menuItems || []).filter((item) => {
       if (state.detailFilter === "vegan") return item.diet === "vegan";
@@ -871,6 +1315,7 @@
       <article class="detail-hero-card">
         <div class="detail-hero-banner">
           <img
+            data-photo-id="${escapeHtml(r.id)}"
             src="${imgSrc}"
             alt="${escapeHtml(r.name)}"
             onerror="this.onerror=null;this.src='${FALLBACK_SVG}';"
@@ -888,6 +1333,7 @@
                 <span>${escapeHtml(r.cuisine)}</span>
                 <span>·</span>
                 <span>${escapeHtml(r.priceTier)}</span>
+                <span class="rating-pill ${hasRating ? "" : "hidden"}" data-rating-id="${escapeHtml(r.id)}">${escapeHtml(ratingText)}</span>
                 ${m.distanceMi !== null ? `<span>· <strong>${m.distanceMi.toFixed(1)} mi</strong> away</span>` : ""}
               </div>
             </div>
@@ -1055,9 +1501,7 @@
       document.getElementById("mapSortSelect").value = "distance";
     }
 
-    if (leafletMap) {
-      leafletMap.setView([preset.lat, preset.lng], preset.zoom || 12);
-    }
+    panMapTo(preset.lat, preset.lng, preset.zoom || 12);
 
     refreshCurrentView();
   }
@@ -1072,6 +1516,7 @@
     updateSavedBadge();
     if (state.activeView === "list") renderRestaurants();
     if (state.activeView === "favorites") renderFavoritesView();
+    if (state.activeView === "map" && state.mapPreviewId) renderMapPreviewPanel();
   }
 
   function resetAllFilters() {
@@ -1133,9 +1578,7 @@
         document.querySelectorAll("[data-city-preset]").forEach((b) => b.classList.remove("is-active"));
         document.getElementById("locationModal").classList.add("hidden");
 
-        if (leafletMap) {
-          leafletMap.setView([state.anchor.lat, state.anchor.lng], 13);
-        }
+        panMapTo(state.anchor.lat, state.anchor.lng, 13);
         refreshCurrentView();
       },
       () => {
@@ -1182,15 +1625,20 @@
 
       const mapCard = e.target.closest("[data-map-card]");
       if (mapCard) {
-        const id = mapCard.getAttribute("data-map-card");
-        state.highlightedMapId = id;
-        const r = state.restaurants.find((x) => x.id === id);
-        if (r && leafletMap) {
-          leafletMap.setView([r.lat, r.lng], Math.max(leafletMap.getZoom(), 13), { animate: true });
-          const marker = markersById.get(id);
-          if (marker) marker.openPopup();
-        }
-        renderMapView();
+        state.mapPreviewTab = "overview";
+        openMapPreview(mapCard.getAttribute("data-map-card"));
+        return;
+      }
+
+      if (e.target && e.target.id === "closeMapPreviewBtn") {
+        closeMapPreview();
+        return;
+      }
+
+      const previewTab = e.target.closest("[data-preview-tab]");
+      if (previewTab) {
+        state.mapPreviewTab = previewTab.getAttribute("data-preview-tab");
+        renderMapPreviewPanel();
         return;
       }
 
@@ -1280,6 +1728,7 @@
         document.getElementById("locationModal").classList.add("hidden");
         document.getElementById("flagModal").classList.add("hidden");
         document.getElementById("filterRail").classList.remove("is-open");
+        if (state.mapPreviewId) closeMapPreview();
       }
     });
 
@@ -1444,9 +1893,22 @@
       refreshCurrentView();
     });
 
+    document.getElementById("mapLocationSelect").addEventListener("change", (e) => {
+      const val = e.target.value;
+      if (val === "gps") {
+        requestUserGeolocation();
+      } else if (val === "custom-zip") {
+        document.getElementById("zipError").classList.add("hidden");
+        document.getElementById("locationModal").classList.remove("hidden");
+      } else {
+        selectCityPreset(val);
+      }
+    });
+
     document.getElementById("searchThisAreaBtn").addEventListener("click", () => {
-      if (leafletMap) {
-        state.mapBounds = leafletMap.getBounds();
+      const bounds = getCurrentMapBounds();
+      if (bounds) {
+        state.mapBounds = bounds;
         renderMapView();
       }
     });
@@ -1490,7 +1952,7 @@
         document.getElementById("sortSelect").value = "distance";
         document.getElementById("headerLocationLabel").textContent = anchor.label;
         document.getElementById("locationModal").classList.add("hidden");
-        if (leafletMap) leafletMap.setView([anchor.lat, anchor.lng], 12);
+        panMapTo(anchor.lat, anchor.lng, 12);
         refreshCurrentView();
         return;
       }
@@ -1515,7 +1977,7 @@
           document.getElementById("sortSelect").value = "distance";
           document.getElementById("headerLocationLabel").textContent = raw;
           document.getElementById("locationModal").classList.add("hidden");
-          if (leafletMap) leafletMap.setView([state.anchor.lat, state.anchor.lng], 12);
+          panMapTo(state.anchor.lat, state.anchor.lng, 12);
           refreshCurrentView();
           return;
         }
@@ -1573,9 +2035,27 @@
     return Array.isArray(window.VEGINDEX_DATA) ? window.VEGINDEX_DATA : [];
   }
 
+  async function loadRuntimeConfig() {
+    try {
+      if (window.location.protocol !== "file:") {
+        const res = await fetch("/api/config");
+        if (res.ok) {
+          const cfg = await res.json();
+          if (cfg && typeof cfg.mapsApiKey === "string") {
+            state.mapsApiKey = cfg.mapsApiKey.trim();
+          }
+          state.placesEnabled = Boolean(cfg && cfg.placesEnabled);
+        }
+      }
+    } catch {
+      // Static fallback when /api is unavailable
+    }
+  }
+
   async function init() {
     bindEvents();
-    state.restaurants = await loadRestaurants();
+    const [restaurants] = await Promise.all([loadRestaurants(), loadRuntimeConfig()]);
+    state.restaurants = restaurants;
     updateSavedBadge();
     renderCuisineControls();
     renderRestaurants();
